@@ -2,10 +2,13 @@
 
 This project is licensed under the Apache License 2.0 - see the [LICENSE](./LICENSE) file for details.
 
-User1:
-email: user1@gmail.com
-password: user@1234
+## Test Credentials
 
-User2:
-email: user2@gmail.com
-password: user@1234
+For testing purposes, use the following accounts:
+
+| User   | Email           | Password  |
+| ------ | --------------- | --------- |
+| User 1 | user1@gmail.com | user@1234 |
+| User 2 | user2@gmail.com | user@1234 |
+
+> **Note:** These are test accounts only. Do not use in production environments.
