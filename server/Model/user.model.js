@@ -1,14 +1,5 @@
 const mongoose = require("mongoose");
 const Joi = require("joi");
-const passwordComplexity = require("joi-password-complexity");
-
-const complexitySchema = {
-  min: 6,
-  max: 10,
-  upperCase: 1,
-  numeric: 1,
-  symbol: 1,
-};
 
 const userSchema = new mongoose.Schema({
   name: {
@@ -23,6 +14,7 @@ const userSchema = new mongoose.Schema({
   password: {
     type: String,
     required: true,
+    min: 6,
   },
 });
 
@@ -32,7 +24,7 @@ function validateSignup(data) {
   const Schema = {
     name: Joi.string().required(),
     email: Joi.string().email().required(),
-    password: passwordComplexity(complexitySchema),
+    password: Joi.string().required().min(6),
   };
   return Joi.object(Schema).validate(data);
 }
@@ -40,7 +32,7 @@ function validateSignup(data) {
 function validateLogin(data) {
   const Schema = {
     email: Joi.string().email().required(),
-    password: passwordComplexity(complexitySchema),
+    password: Joi.string().required().min(6),
   };
   return Joi.object(Schema).validate(data);
 }
