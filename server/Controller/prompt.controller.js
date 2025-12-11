@@ -7,7 +7,9 @@ exports.getReply = async (req, res) => {
     const { userPrompt } = req.body;
 
     // Get the model
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+    const model = genAI.getGenerativeModel({
+      model: "gemini-2.5-flash",
+    });
 
     // Correct format: contents is an array, each with parts array containing text
     const result = await model.generateContent({

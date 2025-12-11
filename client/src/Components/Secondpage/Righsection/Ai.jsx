@@ -8,7 +8,7 @@ export default function Ai() {
   const [messages, setMessages] = useState([
     {
       username: "AI",
-      message: "👋 Hi! I can help you with anything related to travelling",
+      message: "👋 Hi! I can help you with anything related to programming",
       timestamp: new Date().toISOString(),
     },
   ]);
