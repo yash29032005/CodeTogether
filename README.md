@@ -176,6 +176,29 @@ completions. It never asks for a LeetCode password or session cookie.
 - Set `AI_API_KEY` if live Gemini coaching is required.
 - Redeploy both client and server after merging.
 
+## Blog, SEO, and analytics
+
+- **Blog** (`/blog`, `/blog/:slug`): 12 original DSA/coding-interview articles
+  targeting searches like "NeetCode 150 roadmap", "Blind 75 vs NeetCode 250",
+  and "LeetCode patterns cheat sheet", with per-page title/meta/Open Graph/
+  canonical tags and Article JSON-LD structured data. Content lives in
+  `client/src/data/blogPosts.js`.
+- **Sitemap action required:** `client/public/sitemap.xml` and
+  `client/public/robots.txt` contain the placeholder `YOUR-FRONTEND-DOMAIN`.
+  Replace it with the real deployed frontend domain (no trailing slash),
+  redeploy the client, then submit `https://<your-domain>/sitemap.xml` in
+  Google Search Console.
+- **Analytics** (`/analytics`): a public dashboard (total views, unique
+  visitors per day, 30-day growth, registered users, problems completed,
+  total/average time on site) backed by first-party events.
+  - `POST /api/analytics/collect` records a pageview/heartbeat.
+  - `GET /api/analytics/summary` returns public aggregates only.
+  - Privacy: visitor/session ids are random client values stored only as
+    salted SHA-256 hashes; no raw IP addresses, no query strings, referrer
+    hostname only, Do Not Track honored. Analytics counts from the day this
+    feature is deployed; there is no historical backfill.
+
+
 ## License
 
 Apache License 2.0. See [LICENSE](./LICENSE).

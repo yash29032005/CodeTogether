@@ -166,6 +166,18 @@ export default function Navbar() {
             >
               Workspace
             </button>
+            <Link
+              to="/blog"
+              className="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-200 transition hover:bg-slate-800 hover:text-white"
+            >
+              Blog
+            </Link>
+            <Link
+              to="/analytics"
+              className="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-200 transition hover:bg-slate-800 hover:text-white"
+            >
+              Analytics
+            </Link>
             <a
               href="https://github.com/yash29032005/CodeTogether"
               target="_blank"
