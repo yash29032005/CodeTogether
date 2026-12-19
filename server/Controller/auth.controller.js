@@ -198,6 +198,21 @@ exports.verifyEmail = async (req, res) => {
   }
 };
 
+exports.verificationStatus = async (req, res) => {
+  try {
+    const email = normalizeEmail(req.query?.email);
+    if (!email) return res.json({ verified: false });
+    const user = await User.findOne({ email }).select("emailVerified");
+    // Unknown and unverified addresses look the same from outside; the
+    // original signup tab polls this to show "verified" once the link in
+    // the email tab has been clicked.
+    return res.json({ verified: Boolean(user?.emailVerified) });
+  } catch (error) {
+    console.error("Verification status error:", error.message);
+    return res.json({ verified: false });
+  }
+};
+
 exports.login = async (req, res) => {
   try {
     const { error, value } = validateLogin(req.body || {});

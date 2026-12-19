@@ -1,12 +1,11 @@
 import React, { useContext, useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { CheckCircleIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { UserContext } from "../Context/UserContext";
 import { apiFetch } from "../Utils/api";
 
 export default function VerifyEmailPage() {
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
   const { setUser } = useContext(UserContext);
   const [state, setState] = useState({ status: "loading", message: "Verifying your email…" });
   const started = useRef(false);
@@ -21,11 +20,35 @@ export default function VerifyEmailPage() {
     })
       .then((data) => {
         setUser(data.user);
-        setState({ status: "success", message: data.message });
-        window.setTimeout(() => navigate("/editor", { replace: true }), 900);
+        // Tell the original tab (same browser) verification finished so it
+        // can show "verified" without the user hunting for it.
+        try {
+          localStorage.setItem(
+            "codetogether-email-verified",
+            JSON.stringify({ email: data.user?.email || "", at: Date.now() })
+          );
+        } catch {
+          // Storage can be unavailable in some private modes; polling in the
+          // original tab still covers it.
+        }
+        setState({
+          status: "success",
+          message:
+            "Your email is verified. This tab will close now — go back to the tab where you signed up.",
+        });
+        // Browsers only allow script-closing tabs they opened, so this may
+        // not close an email-link tab; the fallback message/button below
+        // covers that case. We deliberately do not redirect into the app
+        // from here.
+        window.setTimeout(() => window.close(), 1400);
       })
-      .catch((error) => setState({ status: "error", message: error.message }));
-  }, [navigate, searchParams, setUser]);
+      .catch((error) =>
+        setState({
+          status: "error",
+          message: `${error.message} If you requested a newer verification email, use the link in the most recent one — older links stop working.`,
+        })
+      );
+  }, [searchParams, setUser]);
 
   return (
     <main className="grid min-h-screen place-items-center bg-[#07090d] px-4 text-white">
@@ -45,6 +68,23 @@ export default function VerifyEmailPage() {
               : "Verifying email"}
         </h1>
         <p className="mt-2 text-sm leading-6 text-slate-400">{state.message}</p>
+        {state.status === "success" && (
+          <div className="mt-6 flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={() => window.close()}
+              className="rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500"
+            >
+              Close this tab
+            </button>
+            <Link
+              to="/editor"
+              className="rounded-lg border border-slate-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800"
+            >
+              Open workspace here instead
+            </Link>
+          </div>
+        )}
         {state.status === "error" && (
           <Link
             to="/"
