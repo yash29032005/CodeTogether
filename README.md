@@ -184,7 +184,7 @@ completions. It never asks for a LeetCode password or session cookie.
   canonical tags and Article JSON-LD structured data. Content lives in
   `client/src/data/blogPosts.js`.
 - **Sitemap action required:** `client/public/sitemap.xml` and
-  `client/public/robots.txt` contain the placeholder `YOUR-FRONTEND-DOMAIN`.
+  `client/public/robots.txt` contain the placeholder `codetogether-ls34.onrender.com`.
   Replace it with the real deployed frontend domain (no trailing slash),
   redeploy the client, then submit `https://<your-domain>/sitemap.xml` in
   Google Search Console.

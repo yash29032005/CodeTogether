@@ -1,5 +1,5 @@
 User-agent: *
 Allow: /
 
-# Replace YOUR-FRONTEND-DOMAIN with the real deployed frontend domain.
-Sitemap: https://YOUR-FRONTEND-DOMAIN/sitemap.xml
+# Replace codetogether-ls34.onrender.com with the real deployed frontend domain.
+Sitemap: https://codetogether-ls34.onrender.com/sitemap.xml
