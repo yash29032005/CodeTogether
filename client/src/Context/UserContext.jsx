@@ -1,15 +1,12 @@
 /* eslint-disable react-refresh/only-export-components */
 import axios from "axios";
 import { createContext, useCallback, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
 
 export const UserContext = createContext();
 
 export const UserProvider = ({ children }) => {
   const [users, setUsers] = useState([]);
   const [user, setUser] = useState(null);
-  const navigate = useNavigate();
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const checkAuth = useCallback(async () => {
@@ -21,10 +18,10 @@ export const UserProvider = ({ children }) => {
         }
       );
       setUser(res.data.user);
-    } catch (error) {
-      toast.error(error.response?.data?.error || "Unexpected error");
+    } catch {
+      // Guests can browse Practice and use local progress; being logged
+      // out is not an error, so stay on the current page silently.
       setUser(null);
-      navigate("/");
     }
   });
 

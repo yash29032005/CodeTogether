@@ -3,6 +3,8 @@ import Navbar from "./Components/Navbar";
 import Firstpage from "./Pages/Firstpage";
 import { Routes, Route } from "react-router-dom";
 import Editorpage from "./Pages/Editorpage";
+import Practicepage from "./Pages/Practicepage";
+import PracticeWorkspace from "./Pages/PracticeWorkspace";
 
 const App = () => {
   return (
@@ -19,6 +21,10 @@ const App = () => {
         />
 
         <Route path="/editor" element={<Editorpage />} />
+
+        <Route path="/practice" element={<Practicepage />} />
+
+        <Route path="/practice/:id" element={<PracticeWorkspace />} />
       </Routes>
     </div>
   );

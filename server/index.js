@@ -11,26 +11,27 @@ const allRoute = require("./Route/allRoute");
 const cookieParser = require("cookie-parser");
 
 connectToDB();
-app.use(express.json());
+// 1mb so whiteboard element lists can sync through the progress API.
+app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
     origin: `${process.env.WEB_URL}`,
-    methods: ["GET", "POST"],
+    methods: ["GET", "POST", "PUT"],
   },
 });
 app.use(
   cors({
     origin: `${process.env.WEB_URL}`,
-    methods: ["GET", "POST"],
+    methods: ["GET", "POST", "PUT"],
     credentials: true,
   })
 );
 
 app.use("/api", allRoute);
 
-let rooms = {}; // roomId -> { users: Set, files: [] }
+let rooms = {}; // roomId -> { users: Set, files: [], board: [], problemId: null }
 
 io.on("connection", (socket) => {
   console.log(`⚡ New client connected: ${socket.id}`);
@@ -42,7 +43,7 @@ io.on("connection", (socket) => {
     socket.roomId = roomId;
 
     if (!rooms[roomId]) {
-      rooms[roomId] = { users: new Set(), files: [] };
+      rooms[roomId] = { users: new Set(), files: [], board: [], problemId: null };
     }
 
     rooms[roomId].users.add(username);
@@ -101,6 +102,73 @@ io.on("connection", (socket) => {
       }
     }
   );
+
+
+  // --- Practice rooms (CodeSketch port) ---
+  // Same room registry/presence/chat as the editor, plus a shared
+  // whiteboard and problem context. Existing file/chat events are untouched.
+
+  socket.on("practice-join", async ({ roomId, username, problemId }) => {
+    if (!roomId || !username) return;
+    socket.join(roomId);
+    socket.username = username;
+    socket.roomId = roomId;
+
+    if (!rooms[roomId]) {
+      rooms[roomId] = { users: new Set(), files: [], board: [], problemId: null };
+    }
+    rooms[roomId].users.add(username);
+    if (!rooms[roomId].problemId && problemId) {
+      rooms[roomId].problemId = problemId;
+    }
+
+    io.to(roomId).emit("room-users", Array.from(rooms[roomId].users));
+    socket.emit("practice-state", {
+      board: rooms[roomId].board || [],
+      problemId: rooms[roomId].problemId,
+    });
+    socket.to(roomId).emit("practice-context-update", {
+      problemId: problemId || rooms[roomId].problemId,
+      username,
+    });
+
+    try {
+      const history = await Messages.find({ roomId }).sort({ timestamp: 1 });
+      socket.emit("chat-history", history);
+    } catch (error) {
+      console.error("Practice chat history error:", error.message);
+    }
+    console.log(`${username} joined practice room: ${roomId}`);
+  });
+
+  socket.on("practice-board-update", ({ roomId, problemId, elements, username }) => {
+    if (!rooms[roomId] || !Array.isArray(elements)) return;
+    if (elements.length > 2000) return;
+    if (JSON.stringify(elements).length > 750 * 1024) return;
+    rooms[roomId].board = elements;
+    if (problemId) rooms[roomId].problemId = problemId;
+    socket.to(roomId).emit("practice-board-update", {
+      elements,
+      problemId,
+      username,
+    });
+  });
+
+  socket.on("practice-context-update", ({ roomId, problemId, username }) => {
+    if (!rooms[roomId]) return;
+    rooms[roomId].problemId = problemId;
+    socket.to(roomId).emit("practice-context-update", { problemId, username });
+  });
+
+  // Code is shared explicitly (button click), never auto-synced, so a
+  // collaborator cannot silently overwrite someone else's editor.
+  socket.on("practice-code-share", ({ roomId, code, username }) => {
+    if (!rooms[roomId] || typeof code !== "string") return;
+    socket.to(roomId).emit("practice-code-share", {
+      code: code.slice(0, 50000),
+      username,
+    });
+  });
 
   // Leave room
   socket.on("leave-room", () => {
