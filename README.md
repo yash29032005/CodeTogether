@@ -40,6 +40,30 @@ A real-time collaborative coding platform where users can **create/join rooms**,
 - Code editor with syntax highlighting
 - Clean and responsive interface
 
+### 🧩 Practice (DSA Roadmap + Whiteboard + AI Coach)
+
+- `/practice` — 25 problems across 8 patterns (Arrays & Hashing, Two Pointers,
+  Sliding Window, Stack, Binary Search, Linked List, Trees, Dynamic
+  Programming) with search, difficulty/pattern filters, bookmarks, and
+  progress tracking
+- `/practice/:id` — per-problem workspace: statement, examples, progressive
+  hints, notes, a JavaScript Monaco editor, and an Excalidraw whiteboard
+  (pen, shapes, arrows, text, eraser, undo/redo, planning template, PNG
+  export) that auto-saves per problem
+- **Run tests** executes your function for real in an in-browser Web Worker
+  (network disabled, 3s timeout) and marks the problem solved when all
+  tests pass
+- **AI coach** gives level-by-level hints, pattern explanations, code
+  review, complexity analysis, and whiteboard feedback via Gemini
+  (`POST /api/ai/coach`); without `AI_API_KEY` it falls back to built-in hints
+- **Collaboration rooms** — create/join with a shareable code to sync the
+  whiteboard, presence, and chat over Socket.IO, and explicitly share code
+  with the room
+- Progress, bookmarks, notes, code, and boards save to `localStorage`
+  immediately and sync to MongoDB (`GET/PUT /api/practice/progress`) when
+  logged in; guests can use Practice without an account
+
+
 ---
 
 ## 🛠️ Tech Stack
@@ -51,7 +75,8 @@ A real-time collaborative coding platform where users can **create/join rooms**,
 - Socket.IO
 - TailwindCSS
 - Monaco Editor
-- OpenAI API
+- Google Gemini API (editor AI + Practice coach)
+- Excalidraw (Practice whiteboard)
 
 ---
 
@@ -84,20 +109,21 @@ npm install
 
 ## ⚙️ Environment Variables
 
-Create `.env` inside **server/**:
+Create `.env` inside **server/** (see `server/.env.example`):
 
 ```
-JWT_SECRET=
-PORT=
-SQL_HOST=
-SQL_USER=
-SQL_PASS=
-SQL_DATABASE=
-VITE_API_URL=
-VITE_WEB_URL=
-REACT_APP_RAZORPAY_KEY_ID=
-RAZORPAY_KEY_ID=
-RAZORPAY_KEY_SECRET=
+PORT=9000
+MONGO_URL=mongodb://127.0.0.1:27017/codetogether
+SECRETKEY=<long random string for JWT signing>
+WEB_URL=http://localhost:5173
+AI_API_KEY=<Google Gemini key; optional, coach falls back to built-in hints>
+```
+
+Create `.env` inside **client/** (see `client/.env.example`). Vite bakes
+this in at build time, so set it on your host before building:
+
+```
+VITE_API_URL=http://localhost:9000
 ```
 
 ---
@@ -108,14 +134,14 @@ RAZORPAY_KEY_SECRET=
 
 ```bash
 cd server
-npm run dev
+npm start
 ```
 
 ### Start Frontend
 
 ```bash
 cd client
-npm start
+npm run dev
 ```
 
 ---

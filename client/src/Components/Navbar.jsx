@@ -69,13 +69,19 @@ const Navbar = () => {
       style={{ height: "60px", zIndex: 50 }}
     >
       {/* Logo */}
-      <div className="font-bold text-2xl bg-gradient-to-r from-purple-950 to-green-800 bg-clip-text text-transparent flex items-center">
+      <Link to="/" className="font-bold text-2xl bg-gradient-to-r from-purple-950 to-green-800 bg-clip-text text-transparent flex items-center">
         <CodeBracketIcon className="w-8 h-8 p-1 text-purple-950" />
         CodeTogether
-      </div>
+      </Link>
 
       {/* Desktop Menu */}
       <div className="hidden md:flex gap-3 items-center">
+        <Link to="/practice">
+          <button className="border border-gray-700 px-3 py-2 rounded bg-transparent text-white hover:bg-green-900 transition">
+            Practice
+          </button>
+        </Link>
+
         <Link
           to={"https://github.com/yash29032005/CodeTogether"}
           target="_blank"
@@ -154,6 +160,12 @@ const Navbar = () => {
       {/* Mobile Menu Dropdown */}
       {menuOpen && (
         <div className="absolute top-16 left-0 w-full bg-black/90 flex flex-col items-center gap-4 py-4 md:hidden">
+          <Link to="/practice" className="w-10/12">
+            <button className="border border-gray-700 px-3 py-2 rounded bg-transparent text-white hover:bg-green-900 transition w-full">
+              Practice
+            </button>
+          </Link>
+
           <Link
             to={"https://github.com/yash29032005/CodeTogether"}
             target="_blank"
