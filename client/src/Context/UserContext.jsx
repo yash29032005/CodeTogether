@@ -1,38 +1,73 @@
 /* eslint-disable react-refresh/only-export-components */
-import axios from "axios";
-import { createContext, useCallback, useEffect, useState } from "react";
+import { createContext, useCallback, useEffect, useMemo, useState } from "react";
+import { apiFetch } from "../Utils/api";
 
-export const UserContext = createContext();
+export const UserContext = createContext(null);
 
 export const UserProvider = ({ children }) => {
-  const [users, setUsers] = useState([]);
   const [user, setUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [providers, setProviders] = useState({
+    google: false,
+    github: false,
+    emailVerification: false,
+  });
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const checkAuth = useCallback(async () => {
     try {
-      const res = await axios.get(
-        `${import.meta.env.VITE_API_URL}/api/auth/me`,
-        {
-          withCredentials: true,
-        }
-      );
-      setUser(res.data.user);
+      const data = await apiFetch("/api/auth/me");
+      setUser(data.user || null);
+      return data.user || null;
     } catch {
-      // Guests can browse Practice and use local progress; being logged
-      // out is not an error, so stay on the current page silently.
+      // Signed out / API unavailable is not an alert-worthy event on load.
+      setUser(null);
+      return null;
+    } finally {
+      setAuthLoading(false);
+    }
+  }, []);
+
+  const loadProviders = useCallback(async () => {
+    try {
+      const data = await apiFetch("/api/auth/providers");
+      setProviders({
+        google: Boolean(data.google),
+        github: Boolean(data.github),
+        emailVerification: Boolean(data.emailVerification),
+      });
+    } catch {
+      setProviders({ google: false, github: false, emailVerification: false });
+    }
+  }, []);
+
+  const logout = useCallback(async () => {
+    try {
+      await apiFetch("/api/auth/logout", { method: "POST" });
+    } finally {
       setUser(null);
     }
-  });
+  }, []);
 
   useEffect(() => {
     checkAuth();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    loadProviders();
+  }, [checkAuth, loadProviders]);
 
-  return (
-    <UserContext.Provider value={{ users, setUsers, user, setUser, checkAuth }}>
-      {children}
-    </UserContext.Provider>
+  const value = useMemo(
+    () => ({
+      user,
+      setUser,
+      authLoading,
+      providers,
+      checkAuth,
+      loadProviders,
+      logout,
+      // Kept for older components that expected a users list.
+      users: [],
+      setUsers: () => {},
+    }),
+    [user, authLoading, providers, checkAuth, loadProviders, logout]
   );
+
+  return <UserContext.Provider value={value}>{children}</UserContext.Provider>;
 };

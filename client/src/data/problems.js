@@ -1,4 +1,4 @@
-// Original, short problem statements written for CodeTogether Practice.
+// Original, short problem statements written for the CodeTogether workspace.
 // Test cases are plain JSON values so they can run in the in-browser worker.
 
 const p = (o) => o;
@@ -16,7 +16,7 @@ export const PATTERNS = [
 
 export const PROBLEMS = [
   p({
-    id: "two-sum", title: "Two Sum", difficulty: "Easy", pattern: "Arrays & Hashing",
+    id: "two-sum", leetcodeSlug: "two-sum", dataStructure: "Hash map", title: "Two Sum", difficulty: "Easy", pattern: "Arrays & Hashing",
     statement: "Given an array of numbers and a target, return the indices of the two different elements that add up to the target. Exactly one answer exists.",
     examples: [{ input: "nums = [2, 7, 11, 15], target = 9", output: "[0, 1]" }],
     hints: ["For each value x, you need target - x.", "Store values you have already seen in a map from value to index.", "Check the map before inserting the current value so an element is not used twice."],
@@ -30,7 +30,7 @@ export const PROBLEMS = [
     targetComplexity: "O(n) time, O(n) space",
   }),
   p({
-    id: "contains-duplicate", title: "Contains Duplicate", difficulty: "Easy", pattern: "Arrays & Hashing",
+    id: "contains-duplicate", leetcodeSlug: "contains-duplicate", dataStructure: "Hash set", title: "Contains Duplicate", difficulty: "Easy", pattern: "Arrays & Hashing",
     statement: "Return true if any value appears at least twice in the array, otherwise return false.",
     examples: [{ input: "nums = [1, 2, 3, 1]", output: "true" }],
     hints: ["You only need to remember which values you have seen.", "A Set gives average O(1) lookup.", "Return as soon as a value is already in the set."],
@@ -44,7 +44,7 @@ export const PROBLEMS = [
     targetComplexity: "O(n) time, O(n) space",
   }),
   p({
-    id: "valid-anagram", title: "Valid Anagram", difficulty: "Easy", pattern: "Arrays & Hashing",
+    id: "valid-anagram", leetcodeSlug: "valid-anagram", dataStructure: "Frequency map", title: "Valid Anagram", difficulty: "Easy", pattern: "Arrays & Hashing",
     statement: "Given two lowercase strings, return true when the second is a rearrangement of the letters of the first.",
     examples: [{ input: 's = "listen", t = "silent"', output: "true" }],
     hints: ["Anagrams have the same length and the same letter counts.", "Count letters in the first string, then subtract using the second.", "Every count must end at zero."],
@@ -58,7 +58,7 @@ export const PROBLEMS = [
     targetComplexity: "O(n) time, O(1) extra space for a fixed alphabet",
   }),
   p({
-    id: "group-anagrams", title: "Group Anagrams", difficulty: "Medium", pattern: "Arrays & Hashing",
+    id: "group-anagrams", leetcodeSlug: "group-anagrams", dataStructure: "Hash map", title: "Group Anagrams", difficulty: "Medium", pattern: "Arrays & Hashing",
     statement: "Group the given lowercase words so that words made of the same letters end up in the same group. Return the groups with each group's words sorted, and the groups sorted by their first word.",
     examples: [{ input: 'words = ["eat", "tea", "tan", "ate", "nat", "bat"]', output: '[["ate","eat","tea"],["bat"],["nat","tan"]]' }],
     hints: ["Anagrams share a signature, such as their sorted letters.", "Use that signature as a map key.", "Sort each group and the list of groups before returning, as required."],
@@ -72,7 +72,7 @@ export const PROBLEMS = [
     targetComplexity: "O(n * k log k) time",
   }),
   p({
-    id: "top-k-frequent", title: "Top K Frequent Elements", difficulty: "Medium", pattern: "Arrays & Hashing",
+    id: "top-k-frequent", leetcodeSlug: "top-k-frequent-elements", dataStructure: "Frequency map", title: "Top K Frequent Elements", difficulty: "Medium", pattern: "Arrays & Hashing",
     statement: "Return the k values that occur most often in the array, sorted in ascending order. The answer is guaranteed to be unique.",
     examples: [{ input: "nums = [1, 1, 1, 2, 2, 3], k = 2", output: "[1, 2]" }],
     hints: ["First count how often each value occurs.", "Then rank the distinct values by their counts.", "Sort the final k values ascending before returning."],
@@ -86,7 +86,7 @@ export const PROBLEMS = [
     targetComplexity: "O(n log n) time or better",
   }),
   p({
-    id: "valid-palindrome", title: "Valid Palindrome", difficulty: "Easy", pattern: "Two Pointers",
+    id: "valid-palindrome", leetcodeSlug: "valid-palindrome", dataStructure: "Two pointers", title: "Valid Palindrome", difficulty: "Easy", pattern: "Two Pointers",
     statement: "After keeping only letters and digits and ignoring case, return true if the string reads the same forwards and backwards.",
     examples: [{ input: 's = "A man, a plan, a canal: Panama"', output: "true" }],
     hints: ["Put one pointer at each end.", "Skip characters that are not letters or digits.", "Compare lowercased characters, then move both pointers inward."],
@@ -100,7 +100,7 @@ export const PROBLEMS = [
     targetComplexity: "O(n) time, O(1) extra space",
   }),
   p({
-    id: "two-sum-sorted", title: "Two Sum (Sorted Input)", difficulty: "Medium", pattern: "Two Pointers",
+    id: "two-sum-sorted", leetcodeSlug: "two-sum-ii-input-array-is-sorted", dataStructure: "Two pointers", title: "Two Sum (Sorted Input)", difficulty: "Medium", pattern: "Two Pointers",
     statement: "The array is sorted in ascending order. Return the 1-based indices of two different elements that add up to the target.",
     examples: [{ input: "nums = [2, 7, 11, 15], target = 9", output: "[1, 2]" }],
     hints: ["Start with pointers at both ends.", "If the sum is too small, move the left pointer right.", "If the sum is too large, move the right pointer left."],
@@ -114,7 +114,7 @@ export const PROBLEMS = [
     targetComplexity: "O(n) time, O(1) extra space",
   }),
   p({
-    id: "container-most-water", title: "Container With Most Water", difficulty: "Medium", pattern: "Two Pointers",
+    id: "container-most-water", leetcodeSlug: "container-with-most-water", dataStructure: "Two pointers", title: "Container With Most Water", difficulty: "Medium", pattern: "Two Pointers",
     statement: "Each value is the height of a vertical line at that index. Pick two lines that, with the x-axis, hold the most water, and return that maximum area.",
     examples: [{ input: "height = [1, 8, 6, 2, 5, 4, 8, 3, 7]", output: "49" }],
     hints: ["Area is width multiplied by the shorter of the two heights.", "Start with the widest possible container.", "Always move the pointer at the shorter line; moving the taller one cannot help."],
@@ -128,7 +128,7 @@ export const PROBLEMS = [
     targetComplexity: "O(n) time, O(1) extra space",
   }),
   p({
-    id: "best-time-stock", title: "Best Time to Buy and Sell Stock", difficulty: "Easy", pattern: "Sliding Window",
+    id: "best-time-stock", leetcodeSlug: "best-time-to-buy-and-sell-stock", dataStructure: "Sliding window", title: "Best Time to Buy and Sell Stock", difficulty: "Easy", pattern: "Sliding Window",
     statement: "prices[i] is the price on day i. Buy on one day and sell on a later day to maximise profit. Return the best profit, or 0 if no profit is possible.",
     examples: [{ input: "prices = [7, 1, 5, 3, 6, 4]", output: "5" }],
     hints: ["Track the cheapest price seen so far.", "For each day, profit would be today's price minus that minimum.", "Update the minimum after checking, or before if you allow same-day (profit 0)."],
@@ -142,7 +142,7 @@ export const PROBLEMS = [
     targetComplexity: "O(n) time, O(1) extra space",
   }),
   p({
-    id: "longest-substring", title: "Longest Substring Without Repeating Characters", difficulty: "Medium", pattern: "Sliding Window",
+    id: "longest-substring", leetcodeSlug: "longest-substring-without-repeating-characters", dataStructure: "Sliding window", title: "Longest Substring Without Repeating Characters", difficulty: "Medium", pattern: "Sliding Window",
     statement: "Return the length of the longest substring that contains no repeated character.",
     examples: [{ input: 's = "abcabcbb"', output: "3" }],
     hints: ["Grow a window with a right pointer.", "Remember the last index where each character appeared.", "When a repeat falls inside the window, jump the left edge past it."],
@@ -157,7 +157,7 @@ export const PROBLEMS = [
     targetComplexity: "O(n) time",
   }),
   p({
-    id: "character-replacement", title: "Longest Repeating Character Replacement", difficulty: "Medium", pattern: "Sliding Window",
+    id: "character-replacement", leetcodeSlug: "longest-repeating-character-replacement", dataStructure: "Sliding window", title: "Longest Repeating Character Replacement", difficulty: "Medium", pattern: "Sliding Window",
     statement: "You may replace at most k characters in the uppercase string. Return the length of the longest substring that can be made of a single repeated letter.",
     examples: [{ input: 's = "AABABBA", k = 1', output: "4" }],
     hints: ["In any window, replacements needed = window length minus the most frequent letter count.", "Grow the window while that value stays within k.", "Shrink from the left when it exceeds k."],
@@ -171,7 +171,7 @@ export const PROBLEMS = [
     targetComplexity: "O(n) time",
   }),
   p({
-    id: "valid-parentheses", title: "Valid Parentheses", difficulty: "Easy", pattern: "Stack",
+    id: "valid-parentheses", leetcodeSlug: "valid-parentheses", dataStructure: "Stack", title: "Valid Parentheses", difficulty: "Easy", pattern: "Stack",
     statement: "Given a string containing only ()[]{} characters, return true if every opening bracket is closed by the same type in the correct order.",
     examples: [{ input: 's = "()[]{}"', output: "true" }],
     hints: ["The most recent unmatched opening bracket must close first.", "Push opening brackets onto a stack.", "A closing bracket must match the top of the stack."],
@@ -186,7 +186,7 @@ export const PROBLEMS = [
     targetComplexity: "O(n) time, O(n) space",
   }),
   p({
-    id: "evaluate-rpn", title: "Evaluate Reverse Polish Notation", difficulty: "Medium", pattern: "Stack",
+    id: "evaluate-rpn", leetcodeSlug: "evaluate-reverse-polish-notation", dataStructure: "Stack", title: "Evaluate Reverse Polish Notation", difficulty: "Medium", pattern: "Stack",
     statement: "Evaluate an arithmetic expression given as tokens in postfix order. Operators are + - * /. Division truncates toward zero.",
     examples: [{ input: 'tokens = ["2", "1", "+", "3", "*"]', output: "9" }],
     hints: ["Push numbers onto a stack.", "An operator pops two values; the first popped is the right operand.", "Push the result back and continue."],
@@ -200,7 +200,7 @@ export const PROBLEMS = [
     targetComplexity: "O(n) time",
   }),
   p({
-    id: "daily-temperatures", title: "Daily Temperatures", difficulty: "Medium", pattern: "Stack",
+    id: "daily-temperatures", leetcodeSlug: "daily-temperatures", dataStructure: "Monotonic stack", title: "Daily Temperatures", difficulty: "Medium", pattern: "Stack",
     statement: "For each day, return how many days you must wait until a warmer temperature. Use 0 if no warmer day comes later.",
     examples: [{ input: "temperatures = [73, 74, 75, 71, 69, 72, 76, 73]", output: "[1, 1, 4, 2, 1, 1, 0, 0]" }],
     hints: ["Keep indices of days still waiting for a warmer day.", "Their temperatures form a decreasing stack.", "When today is warmer than the stack top, resolve that day."],
@@ -214,7 +214,7 @@ export const PROBLEMS = [
     targetComplexity: "O(n) time",
   }),
   p({
-    id: "binary-search", title: "Binary Search", difficulty: "Easy", pattern: "Binary Search",
+    id: "binary-search", leetcodeSlug: "binary-search", dataStructure: "Binary search", title: "Binary Search", difficulty: "Easy", pattern: "Binary Search",
     statement: "Search a sorted ascending array for the target. Return its index, or -1 if it is absent. Aim for logarithmic time.",
     examples: [{ input: "nums = [-1, 0, 3, 5, 9, 12], target = 9", output: "4" }],
     hints: ["Compare the target with the middle element.", "Discard the half that cannot contain the target.", "Be careful with loop bounds so the search always terminates."],
@@ -228,7 +228,7 @@ export const PROBLEMS = [
     targetComplexity: "O(log n) time",
   }),
   p({
-    id: "search-rotated", title: "Search in Rotated Sorted Array", difficulty: "Medium", pattern: "Binary Search",
+    id: "search-rotated", leetcodeSlug: "search-in-rotated-sorted-array", dataStructure: "Binary search", title: "Search in Rotated Sorted Array", difficulty: "Medium", pattern: "Binary Search",
     statement: "A sorted array of distinct values was rotated at some unknown point. Return the index of the target, or -1 if absent, in logarithmic time.",
     examples: [{ input: "nums = [4, 5, 6, 7, 0, 1, 2], target = 0", output: "4" }],
     hints: ["At the midpoint, one of the two halves is still sorted.", "Check whether the target lies inside that sorted half.", "Search that half if it does, otherwise search the other half."],
@@ -242,7 +242,7 @@ export const PROBLEMS = [
     targetComplexity: "O(log n) time",
   }),
   p({
-    id: "koko-bananas", title: "Koko Eating Bananas", difficulty: "Medium", pattern: "Binary Search",
+    id: "koko-bananas", leetcodeSlug: "koko-eating-bananas", dataStructure: "Binary search on answer", title: "Koko Eating Bananas", difficulty: "Medium", pattern: "Binary Search",
     statement: "There are piles of bananas. Each hour Koko eats up to speed bananas from a single pile. Return the smallest integer speed that finishes all piles within h hours.",
     examples: [{ input: "piles = [3, 6, 7, 11], h = 8", output: "4" }],
     hints: ["If a speed works, every faster speed also works.", "Binary search the speed between 1 and the largest pile.", "Hours needed is the sum of ceil(pile / speed)."],
@@ -256,7 +256,7 @@ export const PROBLEMS = [
     targetComplexity: "O(n log maxPile) time",
   }),
   p({
-    id: "reverse-linked-list", title: "Reverse a Linked List (as values)", difficulty: "Easy", pattern: "Linked List",
+    id: "reverse-linked-list", leetcodeSlug: "reverse-linked-list", dataStructure: "Linked list", title: "Reverse a Linked List (as values)", difficulty: "Easy", pattern: "Linked List",
     statement: "The array holds the values of a singly linked list from head to tail. Return the values in reverse order, as they would appear after reversing the list.",
     examples: [{ input: "values = [1, 2, 3, 4, 5]", output: "[5, 4, 3, 2, 1]" }],
     hints: ["Think prev, current, next pointers.", "Save the next node before rewiring the current one.", "In this array form, the result is simply the reversed order."],
@@ -270,7 +270,7 @@ export const PROBLEMS = [
     targetComplexity: "O(n) time",
   }),
   p({
-    id: "merge-two-lists", title: "Merge Two Sorted Lists (as values)", difficulty: "Easy", pattern: "Linked List",
+    id: "merge-two-lists", leetcodeSlug: "merge-two-sorted-lists", dataStructure: "Linked list", title: "Merge Two Sorted Lists (as values)", difficulty: "Easy", pattern: "Linked List",
     statement: "Two sorted arrays hold the values of two sorted linked lists. Merge them into one sorted array of values.",
     examples: [{ input: "a = [1, 2, 4], b = [1, 3, 4]", output: "[1, 1, 2, 3, 4, 4]" }],
     hints: ["Keep a pointer in each list.", "Repeatedly take the smaller current value.", "Append whatever remains at the end."],
@@ -284,7 +284,7 @@ export const PROBLEMS = [
     targetComplexity: "O(n + m) time",
   }),
   p({
-    id: "linked-list-cycle", title: "Linked List Cycle (index form)", difficulty: "Easy", pattern: "Linked List",
+    id: "linked-list-cycle", leetcodeSlug: "linked-list-cycle", dataStructure: "Fast and slow pointers", title: "Linked List Cycle (index form)", difficulty: "Easy", pattern: "Linked List",
     statement: "values[i] is the i-th node. pos is the index the tail points back to, or -1 if the tail points to null. Return true if following next pointers loops forever.",
     examples: [{ input: "values = [3, 2, 0, -4], pos = 1", output: "true" }],
     hints: ["A cycle exists exactly when the tail links back to an earlier node.", "In pointer form this is solved with slow and fast pointers.", "Here, pos = -1 means no cycle; any valid pos means a cycle (for a non-empty list)."],
@@ -298,7 +298,7 @@ export const PROBLEMS = [
     targetComplexity: "O(n) time, O(1) space with two pointers",
   }),
   p({
-    id: "max-depth-tree", title: "Maximum Depth of a Binary Tree", difficulty: "Easy", pattern: "Trees",
+    id: "max-depth-tree", leetcodeSlug: "maximum-depth-of-binary-tree", dataStructure: "Binary tree", title: "Maximum Depth of a Binary Tree", difficulty: "Easy", pattern: "Trees",
     statement: "The tree is given in level order with null for missing nodes. Return the number of nodes on the longest path from the root down to a leaf.",
     examples: [{ input: "root = [3, 9, 20, null, null, 15, 7]", output: "3" }],
     hints: ["Depth of an empty tree is 0.", "Otherwise it is 1 plus the larger child depth.", "Children of index i live at 2i+1 and 2i+2 in level order."],
@@ -312,7 +312,7 @@ export const PROBLEMS = [
     targetComplexity: "O(n) time",
   }),
   p({
-    id: "invert-tree", title: "Invert a Binary Tree", difficulty: "Easy", pattern: "Trees",
+    id: "invert-tree", leetcodeSlug: "invert-binary-tree", dataStructure: "Binary tree", title: "Invert a Binary Tree", difficulty: "Easy", pattern: "Trees",
     statement: "The tree is given in level order with null for missing nodes. Mirror it left-to-right and return the level-order array of the mirrored tree, trimming trailing nulls.",
     examples: [{ input: "root = [4, 2, 7, 1, 3, 6, 9]", output: "[4, 7, 2, 9, 6, 3, 1]" }],
     hints: ["Swap the left and right child of every node.", "Recurse into both children.", "Trim trailing nulls from the level-order result."],
@@ -326,7 +326,7 @@ export const PROBLEMS = [
     targetComplexity: "O(n) time",
   }),
   p({
-    id: "validate-bst", title: "Validate a Binary Search Tree", difficulty: "Medium", pattern: "Trees",
+    id: "validate-bst", leetcodeSlug: "validate-binary-search-tree", dataStructure: "Binary search tree", title: "Validate a Binary Search Tree", difficulty: "Medium", pattern: "Trees",
     statement: "The tree is given in level order with null for missing nodes. Return true if it is a valid binary search tree: every value in a left subtree is smaller than the node, and every value in a right subtree is larger.",
     examples: [{ input: "root = [2, 1, 3]", output: "true" }],
     hints: ["Each node must lie within an allowed (low, high) range.", "Going left tightens the high bound; going right tightens the low bound.", "Checking only parent-child pairs is not enough."],
@@ -340,7 +340,7 @@ export const PROBLEMS = [
     targetComplexity: "O(n) time",
   }),
   p({
-    id: "climbing-stairs", title: "Climbing Stairs", difficulty: "Easy", pattern: "Dynamic Programming",
+    id: "climbing-stairs", leetcodeSlug: "climbing-stairs", dataStructure: "Dynamic programming", title: "Climbing Stairs", difficulty: "Easy", pattern: "Dynamic Programming",
     statement: "You climb 1 or 2 steps at a time. Return how many distinct ways there are to reach the top of an n-step staircase.",
     examples: [{ input: "n = 3", output: "3" }],
     hints: ["Ways to reach step n come from step n-1 and step n-2.", "That gives ways(n) = ways(n-1) + ways(n-2).", "You only need the previous two values."],
@@ -354,7 +354,7 @@ export const PROBLEMS = [
     targetComplexity: "O(n) time, O(1) space",
   }),
   p({
-    id: "coin-change", title: "Coin Change", difficulty: "Medium", pattern: "Dynamic Programming",
+    id: "coin-change", leetcodeSlug: "coin-change", dataStructure: "Dynamic programming", title: "Coin Change", difficulty: "Medium", pattern: "Dynamic Programming",
     statement: "Given coin denominations and an amount, return the fewest coins needed to make that amount. Each coin can be used unlimited times. Return -1 if it is impossible.",
     examples: [{ input: "coins = [1, 2, 5], amount = 11", output: "3" }],
     hints: ["Build answers for every amount from 0 up to the target.", "For amount a, try each coin c: 1 + answer(a - c).", "Keep the minimum; unreachable amounts stay at infinity."],

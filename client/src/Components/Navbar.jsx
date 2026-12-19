@@ -1,233 +1,284 @@
-import React, { useState, useEffect, useContext, useRef } from "react";
-import {
-  CodeBracketIcon,
-  Bars3Icon,
-  XMarkIcon,
-} from "@heroicons/react/24/solid";
-import LoginModal from "../Utils/LoginModal";
-import RegisterModal from "../Utils/RegisterModal";
-import { UserContext } from "../Context/UserContext";
+import React, { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import axios from "axios";
-import { Link } from "react-router-dom";
+import {
+  ArrowRightOnRectangleIcon,
+  Bars3Icon,
+  ChevronDownIcon,
+  CodeBracketIcon,
+  XMarkIcon,
+} from "@heroicons/react/24/outline";
+import { FaGithub } from "react-icons/fa";
+import AuthModal from "../Utils/AuthModal";
+import { UserContext } from "../Context/UserContext";
+import { OPEN_LOGIN_EVENT } from "../Utils/api";
 
-const Navbar = () => {
+function initials(name = "") {
+  return name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("") || "CT";
+}
+
+export default function Navbar() {
+  const { user, authLoading, logout } = useContext(UserContext);
+  const navigate = useNavigate();
+  const location = useLocation();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [loginmodal, setLoginmodal] = useState(false);
-  const [registermodal, setRegistermodal] = useState(false);
-  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState("login");
+  const [returnTo, setReturnTo] = useState("/editor");
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileRef = useRef(null);
 
-  const { user, setUser } = useContext(UserContext);
-  const dropdownRef = useRef(null);
+  const openAuth = useCallback((mode = "login", nextReturnTo = "/editor") => {
+    setAuthMode(mode);
+    setReturnTo(nextReturnTo);
+    setAuthOpen(true);
+    setMenuOpen(false);
+  }, []);
 
-  const openLogin = () => {
-    setLoginmodal(true);
-    setRegistermodal(false);
-  };
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    const onOpenLogin = (event) => openAuth("login", event.detail?.returnTo || "/editor");
+    const onClickOutside = (event) => {
+      if (profileRef.current && !profileRef.current.contains(event.target)) {
+        setProfileOpen(false);
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener(OPEN_LOGIN_EVENT, onOpenLogin);
+    document.addEventListener("mousedown", onClickOutside);
+    onScroll();
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener(OPEN_LOGIN_EVENT, onOpenLogin);
+      document.removeEventListener("mousedown", onClickOutside);
+    };
+  }, [openAuth]);
 
-  const openRegister = () => {
-    setRegistermodal(true);
-    setLoginmodal(false);
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const authError = params.get("auth_error");
+    if (authError) {
+      toast.error(authError);
+      params.delete("auth_error");
+      navigate(
+        { pathname: location.pathname, search: params.toString() ? `?${params}` : "" },
+        { replace: true }
+      );
+    }
+  }, [location.pathname, location.search, navigate]);
+
+  const startCoding = () => {
+    setMenuOpen(false);
+    if (authLoading) return;
+    if (user) navigate("/editor");
+    else openAuth("login", "/editor");
   };
 
   const handleLogout = async () => {
-    try {
-      await axios.get(`${import.meta.env.VITE_API_URL}/api/auth/logout`, {
-        withCredentials: true,
-      });
-      setUser(null);
-    } catch (error) {
-      toast.error(error.response?.data?.error || "Logout failed");
-    }
+    setProfileOpen(false);
+    setMenuOpen(false);
+    await logout();
+    toast.success("Signed out.");
+    navigate("/");
   };
 
-  useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 50);
-    };
-    window.addEventListener("scroll", handleScroll);
-
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setDropdownOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, []);
-
-  return (
-    <nav
-      className={`fixed top-0 left-0 w-full flex justify-between items-center px-5 transition-colors duration-300 ${
-        scrolled ? "backdrop-blur-xs" : "bg-transparent"
-      }`}
-      style={{ height: "60px", zIndex: 50 }}
-    >
-      {/* Logo */}
-      <Link to="/" className="font-bold text-2xl bg-gradient-to-r from-purple-950 to-green-800 bg-clip-text text-transparent flex items-center">
-        <CodeBracketIcon className="w-8 h-8 p-1 text-purple-950" />
-        CodeTogether
-      </Link>
-
-      {/* Desktop Menu */}
-      <div className="hidden md:flex gap-3 items-center">
-        <Link to="/practice">
-          <button className="border border-gray-700 px-3 py-2 rounded bg-transparent text-white hover:bg-green-900 transition">
-            Practice
-          </button>
-        </Link>
-
-        <Link
-          to={"https://github.com/yash29032005/CodeTogether"}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <button className="border border-gray-700 px-3 py-2 rounded bg-transparent text-white hover:bg-green-900 transition">
-            Star on Github
-          </button>
-        </Link>
-
-        {!user ? (
-          <button
-            onClick={openLogin}
-            className="border border-gray-700 px-3 py-2 rounded bg-transparent text-white hover:bg-green-900 transition"
-          >
-            Login
-          </button>
+  const profileMenu = user && (
+    <div className="relative" ref={profileRef}>
+      <button
+        type="button"
+        onClick={() => setProfileOpen((value) => !value)}
+        className="flex items-center gap-2 rounded-full border border-slate-700 bg-slate-950/70 py-1 pl-1 pr-2.5 text-sm text-white transition hover:border-slate-500"
+        aria-haspopup="menu"
+        aria-expanded={profileOpen}
+      >
+        {user.avatarUrl ? (
+          <img src={user.avatarUrl} alt="" className="h-7 w-7 rounded-full object-cover" />
         ) : (
-          <div className="relative" ref={dropdownRef}>
-            <button
-              onClick={() => setDropdownOpen((prev) => !prev)}
-              className="border border-gray-700 px-3 py-2 rounded bg-transparent text-white hover:bg-green-900 transition"
-            >
-              {user.name}
-            </button>
-            {dropdownOpen && (
-              <div className="absolute right-0 mt-2 w-40 bg-gray-900 border border-gray-700 rounded-lg shadow-lg z-50">
-                <button
-                  onClick={() => console.log("Profile clicked")}
-                  className="block w-full text-left px-4 py-2 text-white hover:bg-gray-700"
-                >
-                  Profile
-                </button>
-                <button
-                  onClick={handleLogout}
-                  className="block w-full text-left px-4 py-2 text-white hover:bg-red-600"
-                >
-                  Logout
-                </button>
-              </div>
+          <span className="grid h-7 w-7 place-items-center rounded-full bg-emerald-600 text-xs font-bold">
+            {initials(user.name)}
+          </span>
+        )}
+        <span className="max-w-28 truncate font-medium">{user.name}</span>
+        <ChevronDownIcon className="h-3.5 w-3.5 text-slate-400" />
+      </button>
+
+      {profileOpen && (
+        <div className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-xl border border-slate-800 bg-[#0d1117] shadow-2xl">
+          <div className="border-b border-slate-800 px-4 py-3">
+            <p className="truncate text-sm font-semibold text-white">{user.name}</p>
+            <p className="truncate text-xs text-slate-400">{user.email}</p>
+            {user.leetcodeUsername && (
+              <p className="mt-1 text-xs text-emerald-300">
+                LeetCode: {user.leetcodeUsername}
+              </p>
             )}
           </div>
-        )}
-
-        {loginmodal && (
-          <LoginModal
-            loginmodal={loginmodal}
-            setLoginmodal={setLoginmodal}
-            openRegister={openRegister}
-          />
-        )}
-        {registermodal && (
-          <RegisterModal
-            registermodal={registermodal}
-            setRegistermodal={setRegistermodal}
-            openLogin={openLogin}
-          />
-        )}
-      </div>
-
-      {/* Mobile Menu Icon */}
-      <div className="md:hidden">
-        {menuOpen ? (
-          <XMarkIcon
-            className="w-8 h-8 text-white cursor-pointer"
-            onClick={() => setMenuOpen(false)}
-          />
-        ) : (
-          <Bars3Icon
-            className="w-8 h-8 text-white cursor-pointer"
-            onClick={() => setMenuOpen(true)}
-          />
-        )}
-      </div>
-
-      {/* Mobile Menu Dropdown */}
-      {menuOpen && (
-        <div className="absolute top-16 left-0 w-full bg-black/90 flex flex-col items-center gap-4 py-4 md:hidden">
-          <Link to="/practice" className="w-10/12">
-            <button className="border border-gray-700 px-3 py-2 rounded bg-transparent text-white hover:bg-green-900 transition w-full">
-              Practice
-            </button>
-          </Link>
-
-          <Link
-            to={"https://github.com/yash29032005/CodeTogether"}
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            type="button"
+            onClick={() => {
+              setProfileOpen(false);
+              navigate("/editor");
+            }}
+            className="block w-full px-4 py-2.5 text-left text-sm text-slate-200 transition hover:bg-slate-800"
           >
-            <button className="border border-gray-700 px-3 py-2 rounded bg-transparent text-white hover:bg-green-900 transition w-10/12">
-              Star on Github
-            </button>
-          </Link>
-
-          {!user ? (
-            <button
-              onClick={openLogin}
-              className="border border-gray-700 px-3 py-2 rounded bg-transparent text-white hover:bg-green-900 transition w-10/12"
-            >
-              Login
-            </button>
-          ) : (
-            <div className="relative w-10/12 text-center" ref={dropdownRef}>
-              <button
-                onClick={() => setDropdownOpen((prev) => !prev)}
-                className="border border-gray-700 px-3 py-2 rounded bg-transparent text-white hover:bg-green-900 transition w-full"
-              >
-                {user.name}
-              </button>
-              {dropdownOpen && (
-                <div className="absolute left-0 mt-2 w-full bg-gray-900 border border-gray-700 rounded-lg shadow-lg z-50">
-                  <button
-                    onClick={() => console.log("Profile clicked")}
-                    className="block w-full text-left px-4 py-2 text-white hover:bg-gray-700"
-                  >
-                    Profile
-                  </button>
-                  <button
-                    onClick={handleLogout}
-                    className="block w-full text-left px-4 py-2 text-white hover:bg-red-600"
-                  >
-                    Logout
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-
-          {loginmodal && (
-            <LoginModal
-              loginmodal={loginmodal}
-              setLoginmodal={setLoginmodal}
-              openRegister={openRegister}
-            />
-          )}
-          {registermodal && (
-            <RegisterModal
-              registermodal={registermodal}
-              setRegistermodal={setRegistermodal}
-              openLogin={openLogin}
-            />
-          )}
+            Open workspace
+          </button>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-red-200 transition hover:bg-red-950/50"
+          >
+            <ArrowRightOnRectangleIcon className="h-4 w-4" /> Sign out
+          </button>
         </div>
       )}
-    </nav>
+    </div>
   );
-};
 
-export default Navbar;
+  return (
+    <>
+      <nav
+        className={`fixed inset-x-0 top-0 z-50 h-[60px] border-b transition ${
+          scrolled
+            ? "border-slate-800/80 bg-black/80 backdrop-blur-md"
+            : "border-transparent bg-transparent"
+        }`}
+      >
+        <div className="mx-auto flex h-full max-w-7xl items-center justify-between px-4 sm:px-6">
+          <Link to="/" className="flex items-center gap-2 text-lg font-bold text-white">
+            <span className="grid h-8 w-8 place-items-center rounded-lg bg-emerald-500/10 text-emerald-400">
+              <CodeBracketIcon className="h-5 w-5" />
+            </span>
+            Code<span className="text-emerald-400">Together</span>
+          </Link>
+
+          <div className="hidden items-center gap-2 md:flex">
+            <button
+              type="button"
+              onClick={startCoding}
+              className="rounded-lg px-3.5 py-2 text-sm font-medium text-slate-200 transition hover:bg-slate-800 hover:text-white"
+            >
+              Workspace
+            </button>
+            <a
+              href="https://github.com/yash29032005/CodeTogether"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium text-slate-200 transition hover:bg-slate-800 hover:text-white"
+            >
+              <FaGithub className="h-4 w-4" /> GitHub
+            </a>
+            {authLoading ? (
+              <span className="h-9 w-24 animate-pulse rounded-full bg-slate-800" />
+            ) : user ? (
+              profileMenu
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => openAuth("login")}
+                  className="rounded-lg px-3.5 py-2 text-sm font-medium text-white transition hover:bg-slate-800"
+                >
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openAuth("register")}
+                  className="rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white transition hover:bg-emerald-500"
+                >
+                  Create account
+                </button>
+              </>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setMenuOpen((value) => !value)}
+            className="rounded-lg p-2 text-white hover:bg-slate-800 md:hidden"
+            aria-label="Toggle menu"
+          >
+            {menuOpen ? <XMarkIcon className="h-6 w-6" /> : <Bars3Icon className="h-6 w-6" />}
+          </button>
+        </div>
+
+        {menuOpen && (
+          <div className="border-b border-slate-800 bg-black/95 px-4 py-3 backdrop-blur-md md:hidden">
+            <div className="flex flex-col gap-1">
+              <button
+                type="button"
+                onClick={startCoding}
+                className="rounded-lg px-3 py-2.5 text-left text-sm font-medium text-white hover:bg-slate-800"
+              >
+                Workspace
+              </button>
+              <a
+                href="https://github.com/yash29032005/CodeTogether"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-lg px-3 py-2.5 text-sm font-medium text-white hover:bg-slate-800"
+              >
+                GitHub
+              </a>
+              {user ? (
+                <>
+                  <div className="flex items-center gap-3 px-3 py-2.5">
+                    {user.avatarUrl ? (
+                      <img src={user.avatarUrl} alt="" className="h-8 w-8 rounded-full object-cover" />
+                    ) : (
+                      <span className="grid h-8 w-8 place-items-center rounded-full bg-emerald-600 text-xs font-bold text-white">
+                        {initials(user.name)}
+                      </span>
+                    )}
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold text-white">{user.name}</span>
+                      <span className="block truncate text-xs text-slate-400">{user.email}</span>
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="rounded-lg px-3 py-2.5 text-left text-sm font-medium text-red-200 hover:bg-red-950/50"
+                  >
+                    Sign out
+                  </button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => openAuth("login")}
+                    className="rounded-lg px-3 py-2.5 text-left text-sm font-medium text-white hover:bg-slate-800"
+                  >
+                    Sign in
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openAuth("register")}
+                    className="rounded-lg bg-emerald-600 px-3 py-2.5 text-left text-sm font-semibold text-white"
+                  >
+                    Create account
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+      </nav>
+
+      <AuthModal
+        open={authOpen}
+        mode={authMode}
+        setMode={setAuthMode}
+        onClose={() => setAuthOpen(false)}
+        returnTo={returnTo}
+      />
+    </>
+  );
+}

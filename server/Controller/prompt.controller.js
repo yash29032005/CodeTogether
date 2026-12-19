@@ -32,8 +32,8 @@ exports.getReply = async (req, res) => {
   }
 };
 
-// --- Practice AI coach -----------------------------------------------------
-// Hint-first coaching for /practice problems. Reuses the same Gemini key
+// --- Workspace AI coach -----------------------------------------------------
+// Hint-first coaching for workspace problems. Reuses the same Gemini key
 // (AI_API_KEY) as the editor AI. When no key is configured it answers from
 // the problem's built-in hints so the client never dead-ends.
 
@@ -45,13 +45,13 @@ function coachFallback(mode, problem, hintLevel) {
     case "pattern":
       return `This is a ${problem?.pattern || "DSA"} problem. Target: ${
         problem?.targetComplexity || "an efficient solution"
-      }. Sketch the data flow on the whiteboard, then work through the hints one level at a time.`;
+      }. Sketch the data flow on the sketchpad, then work through the hints one level at a time.`;
     case "review":
       return "AI review needs AI_API_KEY configured on the server. Meanwhile: run the tests, then check empty input, duplicates, and off-by-one bounds.";
     case "complexity":
       return `Aim for ${problem?.targetComplexity || "better than brute force"}. Count how often each element is visited; nested scans usually point to a map, two pointers, or a sliding window.`;
     case "board":
-      return "AI whiteboard reading needs AI_API_KEY configured on the server. Check your sketch covers the input shape, the core idea, a dry run, and edge cases.";
+      return "AI sketchpad reading needs AI_API_KEY configured on the server. Check your sketch covers the input shape, the core idea, a dry run, and edge cases.";
     default: {
       const index = Math.max(
         0,
@@ -59,7 +59,7 @@ function coachFallback(mode, problem, hintLevel) {
       );
       return hints.length
         ? `Hint ${index + 1}: ${hints[index]}`
-        : "Break the problem into input, output, and the invariant you need to maintain, then sketch it on the whiteboard.";
+        : "Break the problem into input, output, and the invariant you need to maintain, then sketch it on the sketchpad.";
     }
   }
 }
@@ -95,20 +95,20 @@ exports.getCoachReply = async (req, res) => {
       complexity:
         "Analyse the time and space complexity of the student's code and compare it with the target. Suggest how to improve if it falls short, without giving full code.",
       board:
-        "The student sketched a plan on a whiteboard; its text/shapes summary is provided. Comment on whether the plan is on the right track and what is missing.",
+        "The student sketched a plan on a sketchpad; its text/shapes summary is provided. Comment on whether the plan is on the right track and what is missing.",
       question:
         "Answer the student's question about this problem helpfully, guiding them rather than handing over a complete solution.",
     };
 
     const prompt = [
-      "You are a DSA coach inside CodeTogether Practice. Be concise (under 180 words), encouraging, and never provide a complete solution.",
+      "You are a DSA coach inside CodeTogether. Be concise (under 180 words), encouraging, and never provide a complete solution.",
       `Problem: ${String(problem.title || "").slice(0, 120)} (${problem.pattern || ""}, ${problem.difficulty || ""})`,
       `Statement: ${String(problem.statement || "").slice(0, 1000)}`,
       `Target complexity: ${problem.targetComplexity || "n/a"}`,
       `Built-in hints: ${(problem.hints || []).join(" | ").slice(0, 1000)}`,
       code ? `Student code:\n${String(code).slice(0, 6000)}` : "Student code: (none yet)",
       boardSummary
-        ? `Whiteboard summary:\n${String(boardSummary).slice(0, 2000)}`
+        ? `Sketchpad summary:\n${String(boardSummary).slice(0, 2000)}`
         : "",
       question ? `Student question: ${String(question).slice(0, 500)}` : "",
       `Task: ${taskByMode[mode]}`,
