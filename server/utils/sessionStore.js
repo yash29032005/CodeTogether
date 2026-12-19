@@ -32,9 +32,29 @@ function originHost(req) {
   }
 }
 
+function webHost() {
+  try {
+    const first = String(process.env.WEB_URLS || process.env.WEB_URL || "")
+      .split(",")[0]
+      .trim();
+    return first ? new URL(first).hostname.toLowerCase() : "";
+  } catch {
+    return "";
+  }
+}
+
 function cookieOptions(req) {
   const configuredSameSite = String(process.env.COOKIE_SAMESITE || "").toLowerCase();
-  const crossSite = Boolean(originHost(req) && originHost(req) !== requestHost(req));
+  // OAuth callbacks arrive as top-level navigations from Google/GitHub with
+  // no Origin header, so Origin alone cannot decide SameSite: the session
+  // cookie got Lax and the cross-site frontend could not send it back,
+  // making OAuth login look signed-out while manual login (which has an
+  // Origin) worked. Compare the configured web host with this API host too.
+  const host = requestHost(req);
+  const crossSite = Boolean(
+    (originHost(req) && originHost(req) !== host) ||
+      (webHost() && host && webHost() !== host)
+  );
   const sameSite = ["lax", "strict", "none"].includes(configuredSameSite)
     ? configuredSameSite
     : crossSite
