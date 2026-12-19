@@ -7,6 +7,7 @@ const {
   logout,
   providers,
   resendVerification,
+  verificationStatus,
   verifyEmail,
   updateProfile,
   googleStart,
@@ -31,6 +32,14 @@ Router.post("/signup", authLimiter, signup);
 Router.post("/login", authLimiter, login);
 Router.post("/resend-verification", authLimiter, resendVerification);
 Router.post("/verify-email", authLimiter, verifyEmail);
+const statusLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Too many requests. Please wait and try again." },
+});
+Router.get("/verification-status", statusLimiter, verificationStatus);
 Router.post("/logout", logout);
 Router.get("/logout", logout); // legacy clients
 Router.get("/me", optionalAuth, me);

@@ -20,9 +20,9 @@ const Section1 = () => {
     <>
       <div
         id="section1"
-        className="min-h-screen md:pt-0 pt-[60px] bg-black text-white flex items-center justify-center px-8"
+        className="min-h-screen md:pt-0 pt-[60px] bg-black text-white flex items-center justify-center px-5 sm:px-8"
       >
-        <div className="md:w-10/12 w-full grid md:grid-cols-2 gap-12 items-center z-10">
+        <div className="w-full max-w-6xl mx-auto grid md:grid-cols-2 gap-12 items-center z-10">
           {/* Left Section - Slide from Left */}
           <div>
             <span className="px-4 py-1 bg-gradient-to-r from-purple-950 to-green-800 rounded-full text-sm">

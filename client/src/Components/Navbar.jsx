@@ -150,7 +150,7 @@ export default function Navbar() {
             : "border-transparent bg-transparent"
         }`}
       >
-        <div className="mx-auto flex h-full max-w-7xl items-center justify-between px-4 sm:px-6">
+        <div className="mx-auto flex h-full max-w-6xl items-center justify-between px-5 sm:px-8">
           <Link to="/" className="flex items-center gap-2 text-lg font-bold text-white">
             <span className="grid h-8 w-8 place-items-center rounded-lg bg-emerald-500/10 text-emerald-400">
               <CodeBracketIcon className="h-5 w-5" />

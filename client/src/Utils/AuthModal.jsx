@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import {
   CodeBracketIcon,
+  CheckCircleIcon,
   EnvelopeIcon,
   EyeIcon,
   EyeSlashIcon,
@@ -31,6 +32,7 @@ export default function AuthModal({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [needsVerification, setNeedsVerification] = useState(false);
+  const [verifiedEmail, setVerifiedEmail] = useState("");
 
   const isRegister = mode === "register";
   const emailValid = useMemo(() => EMAIL_PATTERN.test(email.trim()), [email]);
@@ -54,6 +56,41 @@ export default function AuthModal({
     setNotice("");
     setNeedsVerification(false);
   }, [mode, open]);
+
+  useEffect(() => {
+    if (!open || !needsVerification || !emailValid || verifiedEmail) return undefined;
+    const target = email.trim().toLowerCase();
+    let stopped = false;
+
+    const check = async () => {
+      try {
+        const data = await apiFetch(
+          `/api/auth/verification-status?email=${encodeURIComponent(target)}`
+        );
+        if (!stopped && data.verified) {
+          setVerifiedEmail(target);
+          setNeedsVerification(false);
+          setError("");
+          setNotice("");
+          toast.success("Email verified. Sign in to continue.");
+        }
+      } catch {
+        // Keep polling; a transient failure should not break signup.
+      }
+    };
+
+    const onStorage = (event) => {
+      if (event.key === "codetogether-email-verified") check();
+    };
+    window.addEventListener("storage", onStorage);
+    const timer = window.setInterval(check, 3000);
+    check();
+    return () => {
+      stopped = true;
+      window.removeEventListener("storage", onStorage);
+      window.clearInterval(timer);
+    };
+  }, [open, needsVerification, emailValid, email, verifiedEmail]);
 
   if (!open) return null;
 
@@ -221,6 +258,27 @@ export default function AuthModal({
           <span className="h-px flex-1 bg-slate-800" />
         </div>
 
+        {verifiedEmail && (
+          <div className="mb-4 rounded-lg border border-emerald-800 bg-emerald-950/50 px-3.5 py-3 text-sm text-emerald-100">
+            <div className="flex gap-2">
+              <CheckCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" />
+              <p>
+                <span className="font-semibold">Email verified</span> for {verifiedEmail}.
+                {isRegister ? " Sign in to open your workspace." : " You can sign in now."}
+              </p>
+            </div>
+            {isRegister && (
+              <button
+                type="button"
+                onClick={() => setMode("login")}
+                className="mt-2 font-medium text-emerald-300 underline hover:text-emerald-200"
+              >
+                Go to sign in
+              </button>
+            )}
+          </div>
+        )}
+
         {notice && (
           <div className="mb-4 rounded-lg border border-emerald-900 bg-emerald-950/40 px-3.5 py-3 text-sm text-emerald-100">
             <div className="flex gap-2">
@@ -319,6 +377,12 @@ export default function AuthModal({
           >
             Resend verification email
           </button>
+        )}
+        {needsVerification && !verifiedEmail && (
+          <p className="mt-2 text-center text-xs text-slate-500">
+            Waiting for verification… click the link in your email and this
+            tab will update automatically.
+          </p>
         )}
 
         <p className="mt-5 text-center text-sm text-slate-400">
