@@ -56,13 +56,16 @@ function hashToken(token) {
   return crypto.createHash("sha256").update(String(token)).digest("hex");
 }
 
-async function issueVerification(user) {
+async function issueVerification(user, req) {
   const token = crypto.randomBytes(32).toString("base64url");
   user.emailVerificationTokenHash = hashToken(token);
   user.emailVerificationExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
   await user.save();
 
-  const verificationUrl = `${webUrl()}/verify-email?token=${encodeURIComponent(token)}`;
+  // The email link hits the backend directly so verification succeeds even
+  // if the frontend deployment or its API URL is stale; the backend then
+  // redirects to the frontend close-this-tab page.
+  const verificationUrl = `${apiBaseUrl(req)}/api/auth/verify-email-link?token=${encodeURIComponent(token)}`;
   let delivery = { sent: false, reason: "email-not-configured" };
   try {
     delivery = await sendVerificationEmail({
@@ -137,7 +140,7 @@ exports.signup = async (req, res) => {
     }
     await user.save();
 
-    const delivery = await issueVerification(user);
+    const delivery = await issueVerification(user, req);
     return res.status(201).json({
       message: delivery.sent
         ? "Check your inbox to verify your email."
@@ -157,7 +160,7 @@ exports.resendVerification = async (req, res) => {
     const email = normalizeEmail(req.body?.email);
     const user = email ? await User.findOne({ email }) : null;
     let delivery = { sent: false };
-    if (user && !user.emailVerified) delivery = await issueVerification(user);
+    if (user && !user.emailVerified) delivery = await issueVerification(user, req);
 
     // Generic response avoids revealing whether an address is registered.
     return res.json({
@@ -171,30 +174,61 @@ exports.resendVerification = async (req, res) => {
   }
 };
 
+async function verifyByToken(token, req, res) {
+  if (!token) return { error: "Verification link is missing.", code: "VERIFICATION_MISSING" };
+  const user = await User.findOne({
+    emailVerificationTokenHash: hashToken(token),
+    emailVerificationExpiresAt: { $gt: new Date() },
+  });
+  if (!user) {
+    return {
+      error: "This verification link is invalid or has expired. Request a new one.",
+      code: "VERIFICATION_EXPIRED",
+    };
+  }
+  user.emailVerified = true;
+  user.emailVerificationTokenHash = null;
+  user.emailVerificationExpiresAt = null;
+  await signIn(user, req, res);
+  return { user };
+}
+
 exports.verifyEmail = async (req, res) => {
   try {
-    const token = String(req.body?.token || "");
-    if (!token) return res.status(400).json({ error: "Verification link is missing." });
-
-    const user = await User.findOne({
-      emailVerificationTokenHash: hashToken(token),
-      emailVerificationExpiresAt: { $gt: new Date() },
-    });
-    if (!user) {
-      return res.status(400).json({
-        error: "This verification link is invalid or has expired. Request a new one.",
-        code: "VERIFICATION_EXPIRED",
-      });
+    const result = await verifyByToken(String(req.body?.token || ""), req, res);
+    if (result.error) {
+      return res
+        .status(400)
+        .json({ error: result.error, code: result.code });
     }
-
-    user.emailVerified = true;
-    user.emailVerificationTokenHash = null;
-    user.emailVerificationExpiresAt = null;
-    await signIn(user, req, res);
-    return res.json({ message: "Email verified. Welcome to CodeTogether.", user: publicUser(user) });
+    return res.json({
+      message: "Email verified. Welcome to CodeTogether.",
+      user: publicUser(result.user),
+    });
   } catch (error) {
     console.error("Verify email error:", error.message);
     return res.status(500).json({ error: "Could not verify your email. Try again." });
+  }
+};
+
+// Email links land here first: verification happens on the backend, then the
+// browser is sent to the frontend page that signals the original tab and
+// closes itself. This keeps verification working even if the frontend
+// deployment is stale.
+exports.verifyEmailLink = async (req, res) => {
+  const done = (status, email = "") =>
+    res.redirect(
+      `${webUrl()}/verify-email?status=${status}${
+        email ? `&email=${encodeURIComponent(email)}` : ""
+      }`
+    );
+  try {
+    const result = await verifyByToken(String(req.query?.token || ""), req, res);
+    if (result.error) return done("error");
+    return done("success", result.user.email);
+  } catch (error) {
+    console.error("Verify email link error:", error.message);
+    return done("error");
   }
 };
 
