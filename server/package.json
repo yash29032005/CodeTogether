@@ -17,6 +17,7 @@
     "jsonwebtoken": "^9.0.2",
     "mongoose": "^8.17.1",
     "mysql2": "^3.15.0",
+    "nodemailer": "^10.6.8",
     "nodemon": "^3.1.10",
     "redis": "^5.12.5",
     "socket.io": "^4.8.1"

@@ -1,4 +1,5 @@
 const dns = require("dns").promises;
+const nodemailer = require("nodemailer");
 
 const DISPOSABLE_DOMAINS = new Set([
   "10minutemail.com",
@@ -49,18 +50,81 @@ async function validateEmailDeliverability(email) {
   }
 }
 
-function emailConfigured() {
+// Email can be sent two ways, checked in this order:
+//  1. SMTP (Brevo, Gmail app password, or any SMTP provider) — works with a
+//     verified sender email address, no owned domain required.
+//  2. Resend API — needs a verified sending domain.
+// EMAIL_FROM is required for both and must be an address the provider has
+// verified for this account.
+function smtpConfigured() {
+  return Boolean(
+    process.env.SMTP_HOST &&
+      process.env.SMTP_USER &&
+      process.env.SMTP_PASS &&
+      process.env.EMAIL_FROM
+  );
+}
+
+function resendConfigured() {
   return Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
 }
 
-async function sendVerificationEmail({ email, name, verificationUrl }) {
-  if (!emailConfigured()) {
-    if (process.env.NODE_ENV !== "production") {
-      console.log(`[dev] Email verification link for ${email}: ${verificationUrl}`);
-    }
-    return { sent: false, reason: "email-not-configured" };
-  }
+function emailConfigured() {
+  return smtpConfigured() || resendConfigured();
+}
 
+function emailProvider() {
+  if (smtpConfigured()) return "smtp";
+  if (resendConfigured()) return "resend";
+  return null;
+}
+
+let transporter = null;
+function getTransporter() {
+  if (!transporter) {
+    const port = Number(process.env.SMTP_PORT || 587);
+    transporter = nodemailer.createTransport({
+      host: process.env.SMTP_HOST,
+      port,
+      // Port 465 uses implicit TLS; 587 upgrades with STARTTLS.
+      secure: process.env.SMTP_SECURE
+        ? process.env.SMTP_SECURE === "true"
+        : port === 465,
+      auth: {
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASS,
+      },
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
+    });
+  }
+  return transporter;
+}
+
+function verificationContent({ name, verificationUrl }) {
+  const safeName = String(name || "there").replace(/[<>&]/g, "");
+  return {
+    subject: "Verify your CodeTogether email",
+    text: `Hi ${name || "there"},\n\nVerify your CodeTogether account:\n${verificationUrl}\n\nThis link expires in 24 hours. If you did not create this account, ignore this email.`,
+    html: `<p>Hi ${safeName},</p><p>Verify your CodeTogether account:</p><p><a href="${verificationUrl}">Verify email</a></p><p>This link expires in 24 hours. If you did not create this account, ignore this email.</p>`,
+  };
+}
+
+async function sendViaSmtp({ email, name, verificationUrl }) {
+  const { subject, text, html } = verificationContent({ name, verificationUrl });
+  await getTransporter().sendMail({
+    from: process.env.EMAIL_FROM,
+    to: email,
+    subject,
+    text,
+    html,
+  });
+  return { sent: true, provider: "smtp" };
+}
+
+async function sendViaResend({ email, name, verificationUrl }) {
+  const { subject, text, html } = verificationContent({ name, verificationUrl });
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: {
@@ -70,9 +134,9 @@ async function sendVerificationEmail({ email, name, verificationUrl }) {
     body: JSON.stringify({
       from: process.env.EMAIL_FROM,
       to: [email],
-      subject: "Verify your CodeTogether email",
-      text: `Hi ${name || "there"},\n\nVerify your CodeTogether account:\n${verificationUrl}\n\nThis link expires in 24 hours. If you did not create this account, ignore this email.`,
-      html: `<p>Hi ${String(name || "there").replace(/[<>&]/g, "")},</p><p>Verify your CodeTogether account:</p><p><a href="${verificationUrl}">Verify email</a></p><p>This link expires in 24 hours. If you did not create this account, ignore this email.</p>`,
+      subject,
+      text,
+      html,
     }),
   });
 
@@ -80,11 +144,26 @@ async function sendVerificationEmail({ email, name, verificationUrl }) {
     const detail = await response.text().catch(() => "");
     throw new Error(`Verification email failed (${response.status}): ${detail.slice(0, 200)}`);
   }
-  return { sent: true };
+  return { sent: true, provider: "resend" };
+}
+
+async function sendVerificationEmail({ email, name, verificationUrl }) {
+  const provider = emailProvider();
+  if (!provider) {
+    if (process.env.NODE_ENV !== "production") {
+      console.log(`[dev] Email verification link for ${email}: ${verificationUrl}`);
+    }
+    return { sent: false, reason: "email-not-configured" };
+  }
+
+  return provider === "smtp"
+    ? sendViaSmtp({ email, name, verificationUrl })
+    : sendViaResend({ email, name, verificationUrl });
 }
 
 module.exports = {
   emailConfigured,
+  emailProvider,
   normalizeEmail,
   sendVerificationEmail,
   validateEmailDeliverability,
