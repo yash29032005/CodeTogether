@@ -39,6 +39,7 @@ import ProgressPanel from "../Components/Workspace/ProgressPanel";
 import AiCoach from "../Components/Practice/AiCoach";
 
 const LAST_PROBLEM_KEY = "codetogether-last-problem";
+const LIST_KEY = "codetogether-neetcode-list";
 
 function makeRoomCode() {
   const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -84,6 +85,23 @@ export default function WorkspacePage({ user, setUser, logout }) {
     "two-sum";
 
   const [selectedId, setSelectedId] = useState(initialProblem);
+  const initialList = [75, 150, 250].includes(Number(searchParams.get("list")))
+    ? Number(searchParams.get("list"))
+    : [75, 150, 250].includes(Number(localStorage.getItem(LIST_KEY)))
+      ? Number(localStorage.getItem(LIST_KEY))
+      : 150;
+  const [list, setList] = useState(initialList);
+  const listProblems = useMemo(
+    () => PROBLEMS.filter((item) => item.lists?.includes(list)),
+    [list]
+  );
+  const changeList = (value) => {
+    setList(value);
+    localStorage.setItem(LIST_KEY, String(value));
+    const next = new URLSearchParams(searchParams);
+    next.set("list", String(value));
+    setSearchParams(next, { replace: true });
+  };
   const problem = getProblem(selectedId) || PROBLEMS[0];
   const [state, setState] = useState(loadPracticeState);
   const stateRef = useRef(state);
@@ -398,6 +416,13 @@ export default function WorkspacePage({ user, setUser, logout }) {
   };
 
   const runProblemTests = async () => {
+    if (!problem.tests?.length) {
+      setTestRun({
+        error:
+          "No built-in tests for this problem yet — dry-run your code against the examples in the Problem tab, or solve it on LeetCode and sync your progress.",
+      });
+      return;
+    }
     setRunning(true);
     setTestRun(null);
     const outcome = await runTests({
@@ -557,6 +582,8 @@ export default function WorkspacePage({ user, setUser, logout }) {
             {leftTab === "problems" && (
               <ProblemBrowser
                 problems={PROBLEMS}
+                list={list}
+                onListChange={changeList}
                 state={state}
                 selectedId={problem.id}
                 onSelect={selectProblem}
@@ -568,12 +595,19 @@ export default function WorkspacePage({ user, setUser, logout }) {
             )}
             {leftTab === "problem" && (
               <div className="h-full overflow-y-auto p-4">
-                <div className="flex flex-wrap gap-1.5">
+                <h2 className="text-base font-semibold text-white">{problem.title}</h2>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {(problem.lists || []).map((value) => (
+                    <span key={value} className="rounded-full border border-violet-900 bg-violet-950/40 px-2 py-0.5 text-[11px] font-medium text-violet-200">
+                      NeetCode {value}
+                    </span>
+                  ))}
                   <span className="rounded-full border border-slate-700 px-2 py-0.5 text-[11px] text-slate-300">{problem.difficulty}</span>
                   <span className="rounded-full border border-slate-700 px-2 py-0.5 text-[11px] text-slate-300">{problem.pattern}</span>
                   <span className="rounded-full border border-emerald-900 bg-emerald-950/40 px-2 py-0.5 text-[11px] text-emerald-300">{problem.dataStructure}</span>
                 </div>
                 <p className="mt-4 text-sm leading-6 text-slate-200">{problem.statement}</p>
+                <h3 className="mt-5 text-sm font-semibold">Examples</h3>
                 {problem.examples.map((example, index) => (
                   <div key={index} className="mt-3 rounded-xl border border-slate-800 bg-slate-950 p-3 font-mono text-xs leading-5">
                     <p><span className="text-slate-500">Input: </span>{example.input}</p>
@@ -654,7 +688,9 @@ export default function WorkspacePage({ user, setUser, logout }) {
                     Reset
                   </button>
                   <span className="ml-auto hidden text-[11px] text-slate-500 md:block">
-                    Real tests run in a sandboxed browser worker
+                    {problem.tests?.length
+                      ? "Real tests run in a sandboxed browser worker"
+                      : "No built-in tests yet — use the examples to dry-run"}
                   </span>
                 </div>
                 <div className="min-h-0 flex-1">
@@ -791,7 +827,7 @@ export default function WorkspacePage({ user, setUser, logout }) {
               <ProgressPanel
                 user={user}
                 setUser={setUser}
-                problems={PROBLEMS}
+                problems={listProblems}
                 state={state}
                 setState={(updater) => {
                   setState((local) => {

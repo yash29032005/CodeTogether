@@ -13,34 +13,10 @@ const STATUS_RANK = {
   mastered: 6,
 };
 
-// Keep this map in sync with client/src/data/problems.js.
-const LEETCODE_SLUG_TO_PROBLEM = {
-  "two-sum": "two-sum",
-  "contains-duplicate": "contains-duplicate",
-  "valid-anagram": "valid-anagram",
-  "group-anagrams": "group-anagrams",
-  "top-k-frequent-elements": "top-k-frequent",
-  "valid-palindrome": "valid-palindrome",
-  "two-sum-ii-input-array-is-sorted": "two-sum-sorted",
-  "container-with-most-water": "container-most-water",
-  "best-time-to-buy-and-sell-stock": "best-time-stock",
-  "longest-substring-without-repeating-characters": "longest-substring",
-  "longest-repeating-character-replacement": "character-replacement",
-  "valid-parentheses": "valid-parentheses",
-  "evaluate-reverse-polish-notation": "evaluate-rpn",
-  "daily-temperatures": "daily-temperatures",
-  "binary-search": "binary-search",
-  "search-in-rotated-sorted-array": "search-rotated",
-  "koko-eating-bananas": "koko-bananas",
-  "reverse-linked-list": "reverse-linked-list",
-  "merge-two-sorted-lists": "merge-two-lists",
-  "linked-list-cycle": "linked-list-cycle",
-  "maximum-depth-of-binary-tree": "max-depth-tree",
-  "invert-binary-tree": "invert-tree",
-  "validate-binary-search-tree": "validate-bst",
-  "climbing-stairs": "climbing-stairs",
-  "coin-change": "coin-change",
-};
+// All 250 NeetCode slugs -> CodeTogether problem ids, generated from the
+// same catalog as client/src/data/catalog.json. Regenerate both together
+// when the catalog changes.
+const LEETCODE_SLUG_TO_PROBLEM = require("../data/leetcode-slugs.json");
 
 const PROBLEM_TO_LEETCODE_SLUG = Object.fromEntries(
   Object.entries(LEETCODE_SLUG_TO_PROBLEM).map(([slug, problemId]) => [problemId, slug])
