@@ -1,12 +1,20 @@
 import TextType from "../../Utils/TestType";
-import React, { useState } from "react";
+import React, { useContext } from "react";
+import { useNavigate } from "react-router-dom";
 import { CodeBracketIcon } from "@heroicons/react/24/solid";
 import { ShareIcon } from "@heroicons/react/24/solid";
-import RoomjoinModal from "../../Utils/RoomjoinModal";
-import DotGrid from "../../Utils/Dotgrid";
+import { UserContext } from "../../Context/UserContext";
+import { openLogin } from "../../Utils/api";
 
 const Section1 = () => {
-  const [joinroommodal, setJoinroommodal] = useState(false);
+  const { user, authLoading } = useContext(UserContext);
+  const navigate = useNavigate();
+
+  const startCoding = () => {
+    if (authLoading) return;
+    if (user) navigate("/editor");
+    else openLogin("/editor");
+  };
 
   return (
     <>
@@ -28,22 +36,20 @@ const Section1 = () => {
               Anywhere
             </h1>
             <p className="mt-4 text-lg text-gray-300">
-              The only collaborative IDE where your code runs instantly, your
-              friends code in real-time, and AI helps you build faster.
+              Practice DSA in one workspace: visualize the data structure,
+              sketch the idea, write code, and revise with a friend.
             </p>
-            <div className="mt-6 flex gap-4">
+            <div className="mt-6 flex flex-wrap items-center gap-4">
               <button
-                onClick={() => setJoinroommodal(true)}
-                className="hover:scale-110 duration-900 ease-in-out px-6 py-3 bg-gradient-to-r from-purple-950 to-green-800 rounded-lg font-medium transition"
+                onClick={startCoding}
+                disabled={authLoading}
+                className="px-6 py-3 bg-gradient-to-r from-purple-950 to-green-800 rounded-lg font-medium transition hover:opacity-90 disabled:opacity-60"
               >
-                Start Coding
+                {authLoading ? "Checking session…" : user ? "Open workspace" : "Start Coding"}
               </button>
-              {joinroommodal && (
-                <RoomjoinModal
-                  joinroommodal={joinroommodal}
-                  setJoinroommodal={setJoinroommodal}
-                />
-              )}
+              <span className="text-sm text-gray-400">
+                {user ? `Signed in as ${user.name}` : "Sign in once; your progress stays saved."}
+              </span>
             </div>
           </div>
 

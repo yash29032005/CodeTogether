@@ -1,20 +1,6 @@
-const jwt = require("jsonwebtoken");
+const { createSession } = require("./sessionStore");
 
-const generatetoken = (userId, res) => {
-  const token = jwt.sign({ userId }, process.env.SECRETKEY, {
-    expiresIn: "1d",
-    // expiresIn: "1m",
-  });
-
-  res.cookie("jwt", token, {
-    httpOnly: true,
-    secure: true,
-    sameSite: "None",
-    maxAge: 24 * 60 * 60 * 1000,
-    // maxAge: 60 * 1000,
-  });
-
-  return token;
-};
-
-module.exports = generatetoken;
+// Backwards-compatible name for older imports. Authentication now uses a
+// persistent server-side session (Redis when configured) instead of a
+// one-day JWT cookie.
+module.exports = (userId, res, req = {}) => createSession(userId, req, res);

@@ -1,203 +1,150 @@
-# 🚀 CodeTogether
+# CodeTogether
 
-A real-time collaborative coding platform where users can **create/join rooms**, **code together**, **chat**, and **use AI to generate or modify files**. Users can also **save files**, making CodeTogether perfect for interviews, teamwork, or debugging sessions.
+CodeTogether is a DSA practice workspace that keeps the problem, data-structure
+visualizer, sketchpad, code editor, AI coach, study room, notes, and revision
+progress together in one signed-in flow.
 
----
+## Product flow
 
-## 📌 Features
+1. Sign in with Google, GitHub, or a verified email/password account.
+2. Click **Start Coding**.
+3. Open the unified `/editor` workspace.
+4. Choose a problem, visualize its data structure, sketch the idea, code,
+   run tests, write a note in your own words, and track revision stages.
 
-### 🧑‍🤝‍🧑 Real-Time Collaboration
+There is no separate Practice product. Legacy `/practice` links redirect into
+the same workspace.
 
-- Create or join coding rooms
-- Live code synchronization
-- Multiple users editing the same file together
+## Features
 
-### 💬 Built-In Chat
+- **25 problems across 8 patterns**: Arrays & Hashing, Two Pointers, Sliding
+  Window, Stack, Binary Search, Linked List, Trees, and Dynamic Programming.
+- **Problem-specific visualizer**: Two Sum starts with an array and hash map;
+  other problems use sets, pointers, windows, stacks, linked lists, trees, or
+  DP tables. Inputs are editable and steps can be played or scrubbed manually.
+- **Custom sketchpad**: themed drawing canvas with colours, eraser, undo/redo,
+  planning guide, PNG export, per-problem saving, and room sync. Excalidraw is
+  no longer used.
+- **Code editor and real tests**: Monaco JavaScript editor with sandboxed
+  in-browser test execution.
+- **AI coach**: hint-first Gemini coaching with built-in hint fallback.
+- **Study rooms**: room codes, presence, chat, shared sketchpad, and explicit
+  code sharing over Socket.IO.
+- **Revision tracking**: Not started → In progress → Completed → Revision 1 →
+  Revision 2 → Revision 3 → Mastered.
+- **Own-words notes**: one persistent note per problem, with prompts for the
+  key trick, mistakes to avoid, and what to remember next time.
+- **LeetCode sync**: syncs recent accepted problems from a public LeetCode
+  profile and marks matching roadmap problems Completed without downgrading
+  manual revision stages. A solved-list import backfills older completions.
 
-- Real-time messaging within each room
-- System notifications for join/leave events
+## Authentication and persistence
 
-### 🤖 AI Assistance
+- Google OAuth, GitHub OAuth, and email/password accounts.
+- Password signup validates the email format/domain and requires clicking a
+  verification link before sign-in.
+- Sessions are server-side and slide forward on use. Redis is the primary
+  session store when `REDIS_URL` is configured; MongoDB is the automatic
+  fallback.
+- MongoDB stores durable learning memory: status, notes, code, sketch strokes,
+  visualizer inputs, bookmarks, hints, and LeetCode completion source.
+- Guests see a normal signed-out state. Opening the site does not show a
+  “token has expired” alert.
 
-- Generate files using AI
-- Get suggestions, explanations, or bug fixes
-- AI-powered chat inside the coding room
+## Tech stack
 
-### 📁 File Management
+- React, Vite, Tailwind CSS, Monaco Editor
+- Node.js, Express, Socket.IO
+- MongoDB with Mongoose
+- Redis for persistent sessions
+- Google Gemini for the AI coach
+- Resend for verification email
 
-- Create new files in any language
-- Collaborative editing
-- Save or download files
+## Local setup
 
-### 🔐 Authentication
-
-- Secure login & registration
-- Included test credentials
-- JWT-based authentication
-
-### 🎨 Modern UI
-
-- Code editor with syntax highlighting
-- Clean and responsive interface
-
-### 🧩 Practice (DSA Roadmap + Whiteboard + AI Coach)
-
-- `/practice` — 25 problems across 8 patterns (Arrays & Hashing, Two Pointers,
-  Sliding Window, Stack, Binary Search, Linked List, Trees, Dynamic
-  Programming) with search, difficulty/pattern filters, bookmarks, and
-  progress tracking
-- `/practice/:id` — per-problem workspace: statement, examples, progressive
-  hints, notes, a JavaScript Monaco editor, and an Excalidraw whiteboard
-  (pen, shapes, arrows, text, eraser, undo/redo, planning template, PNG
-  export) that auto-saves per problem
-- **Run tests** executes your function for real in an in-browser Web Worker
-  (network disabled, 3s timeout) and marks the problem solved when all
-  tests pass
-- **AI coach** gives level-by-level hints, pattern explanations, code
-  review, complexity analysis, and whiteboard feedback via Gemini
-  (`POST /api/ai/coach`); without `AI_API_KEY` it falls back to built-in hints
-- **Collaboration rooms** — create/join with a shareable code to sync the
-  whiteboard, presence, and chat over Socket.IO, and explicitly share code
-  with the room
-- Progress, bookmarks, notes, code, and boards save to `localStorage`
-  immediately and sync to MongoDB (`GET/PUT /api/practice/progress`) when
-  logged in; guests can use Practice without an account
-
-
----
-
-## 🛠️ Tech Stack
-
-- React.js
-- Node.js
-- Express.js
-- MongoDB
-- Socket.IO
-- TailwindCSS
-- Monaco Editor
-- Google Gemini API (editor AI + Practice coach)
-- Excalidraw (Practice whiteboard)
-
----
-
-## 🚀 Getting Started
-
-### 1️⃣ Clone the Repository
-
-```bash
-git clone https://github.com/yourusername/codetogether.git
-cd codetogether
-```
-
-### 2️⃣ Install Dependencies
-
-#### Frontend
+### Client
 
 ```bash
 cd client
 npm install
-```
-
-#### Backend
-
-```bash
-cd server
-npm install
-```
-
----
-
-## ⚙️ Environment Variables
-
-Create `.env` inside **server/** (see `server/.env.example`):
-
-```
-PORT=9000
-MONGO_URL=mongodb://127.0.0.1:27017/codetogether
-SECRETKEY=<long random string for JWT signing>
-WEB_URL=http://localhost:5173
-AI_API_KEY=<Google Gemini key; optional, coach falls back to built-in hints>
-```
-
-Create `.env` inside **client/** (see `client/.env.example`). Vite bakes
-this in at build time, so set it on your host before building:
-
-```
-VITE_API_URL=http://localhost:9000
-```
-
----
-
-## ▶️ Run the Project
-
-### Start Backend
-
-```bash
-cd server
-npm start
-```
-
-### Start Frontend
-
-```bash
-cd client
+cp .env.example .env
 npm run dev
 ```
 
----
+`client/.env`:
 
-## 🔑 Test Credentials
+```env
+VITE_API_URL=http://localhost:9000
+```
 
-For testing, use these login accounts:
+### Server
 
-| User   | Email           | Password  |
-| ------ | --------------- | --------- |
-| User 1 | user1@gmail.com | user@1234 |
-| User 2 | user2@gmail.com | user@1234 |
+```bash
+cd server
+npm install
+cp .env.example .env
+npm start
+```
 
-> **Note:** These are test accounts only.  
-> Do **not** use them in production.
+See [`server/.env.example`](server/.env.example) for every variable.
 
----
+Required for the core app:
 
-## 🧪 Usage Guide
+```env
+PORT=9000
+MONGO_URL=mongodb://127.0.0.1:27017/codetogether
+WEB_URL=http://localhost:5173
+API_BASE_URL=http://localhost:9000
+SECRETKEY=<existing legacy secret for old-cookie migration>
+```
 
-### ✔️ Create or Join a Room
+Recommended for persistent sessions:
 
-- Enter a room ID or create a new one
-- Share ID with collaborators
+```env
+REDIS_URL=redis://127.0.0.1:6379
+SESSION_TTL_DAYS=30
+```
 
-### ✔️ Start Coding
+OAuth callback URLs to register:
 
-- Select language (if supported)
-- Write code collaboratively with real-time sync
+```text
+Google: <API_BASE_URL>/api/auth/google/callback
+GitHub: <API_BASE_URL>/api/auth/github/callback
+```
 
-### ✔️ Use AI
+Email verification uses Resend:
 
-- Generate a file using prompts
-- Ask for explanations or improvements
+```env
+RESEND_API_KEY=
+EMAIL_FROM=CodeTogether <verify@your-domain.example>
+```
 
-### ✔️ Chat
+The AI coach is optional:
 
-- Live chat with all room members
+```env
+AI_API_KEY=
+```
 
-### ✔️ Save Files
+Without `AI_API_KEY`, the coach returns built-in progressive hints.
 
-- Save file to your system
-- Backend persistence if enabled
+## LeetCode sync note
 
----
+LeetCode's public profile data exposes recent accepted submissions, not a
+complete solved-history list. CodeTogether syncs the latest accepted
+submissions it can access and provides a one-time solved-list import for older
+completions. It never asks for a LeetCode password or session cookie.
 
-## 📘 License
+## Deployment checklist
 
-This project is licensed under the **Apache License 2.0**.  
-See the [LICENSE](./LICENSE) file for details.
+- Set `VITE_API_URL` before building the client.
+- Set `WEB_URL` to the exact deployed client origin.
+- Set `API_BASE_URL` to the exact deployed API origin.
+- Provision Redis and set `REDIS_URL`.
+- Configure Google/GitHub OAuth credentials and callback URLs.
+- Configure Resend and verify the sending domain.
+- Set `AI_API_KEY` if live Gemini coaching is required.
+- Redeploy both client and server after merging.
 
----
+## License
 
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a new branch
-3. Commit your changes
-4. Submit a pull request
+Apache License 2.0. See [LICENSE](./LICENSE).

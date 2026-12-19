@@ -13,12 +13,15 @@ createRoot(document.getElementById("root")).render(
       <ChatProvider>
         <FileProvider>
           <ToastContainer
-            position="top-right"
-            autoClose={2000}
-            hideProgressBar={false}
-            newestOnTop={true}
+            position="bottom-right"
+            autoClose={2600}
+            hideProgressBar
+            newestOnTop
             closeOnClick
             pauseOnHover
+            limit={2}
+            toastClassName="ct-toast"
+            bodyClassName="ct-toast-body"
           />
           <App />
         </FileProvider>

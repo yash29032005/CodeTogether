@@ -1,32 +1,29 @@
-import React, { useState } from "react";
-
-// AI coach panel. Talks to POST /api/ai/coach (Gemini on the server,
-// hint-first prompting). If the server or API key is unavailable it falls
-// back to the problem's built-in progressive hints, so the panel always
-// gives a useful answer.
+import React, { useEffect, useRef, useState } from "react";
+import { PaperAirplaneIcon, SparklesIcon } from "@heroicons/react/24/outline";
+import { apiFetch } from "../../Utils/api";
 
 const MODES = [
-  { id: "hint", label: "Give me a hint" },
-  { id: "pattern", label: "Explain the pattern" },
-  { id: "review", label: "Review my code" },
-  { id: "complexity", label: "Complexity check" },
-  { id: "board", label: "Read my whiteboard" },
+  { id: "hint", label: "Hint" },
+  { id: "pattern", label: "Pattern" },
+  { id: "review", label: "Review code" },
+  { id: "complexity", label: "Complexity" },
+  { id: "board", label: "Read sketch" },
 ];
 
 function fallbackAnswer(mode, problem, hintLevel) {
   switch (mode) {
     case "pattern":
-      return `This is a ${problem.pattern} problem. Target: ${problem.targetComplexity}. Start from the hints below and sketch the data flow on the whiteboard before coding.`;
+      return `This is a ${problem.pattern} problem using ${problem.dataStructure}. Target: ${problem.targetComplexity}. Use the visualizer first, then write the invariant in your note.`;
     case "review":
-      return "AI review is unavailable right now (server or API key not configured). Self-check: run the tests, then re-read your code for edge cases like empty input, duplicates, and off-by-one bounds.";
+      return "AI review is unavailable right now. Run the tests, then check empty input, duplicates, and off-by-one bounds.";
     case "complexity":
-      return `Aim for ${problem.targetComplexity}. Count how many times each element is visited in your solution; nested scans over the input usually mean it can be improved with a map, pointers, or a window.`;
+      return `Aim for ${problem.targetComplexity}. Count how often each element is visited; nested scans usually point to a map, pointers, or a window.`;
     case "board":
-      return "AI whiteboard reading is unavailable right now. Check your sketch covers: input shape, the core idea, a dry run on one example, and edge cases.";
+      return "Check that your sketch shows the input shape, the core data structure, one dry run, and the edge cases.";
     case "hint":
     default: {
-      const hint = problem.hints[Math.min(hintLevel - 1, problem.hints.length - 1)];
-      return `Hint ${Math.min(hintLevel, problem.hints.length)}: ${hint}`;
+      const index = Math.min(hintLevel - 1, problem.hints.length - 1);
+      return `Hint ${index + 1}: ${problem.hints[index]}`;
     }
   }
 }
@@ -35,97 +32,100 @@ export default function AiCoach({ problem, code, getBoardSummary }) {
   const [messages, setMessages] = useState([
     {
       from: "coach",
-      text: "I'm your coach, not a solution machine — I'll nudge you level by level. Pick an action or ask a question.",
+      text: "I’ll nudge you level by level instead of handing over the solution. Ask for a hint or explain where you are stuck.",
     },
   ]);
   const [question, setQuestion] = useState("");
   const [hintLevel, setHintLevel] = useState(1);
   const [busy, setBusy] = useState(false);
+  const scrollRef = useRef(null);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
+  }, [messages, busy]);
 
   const ask = async (mode, text) => {
     if (busy) return;
-    const label =
-      text || MODES.find((m) => m.id === mode)?.label || "Help";
+    const label = text || MODES.find((item) => item.id === mode)?.label || "Help";
     setMessages((prev) => [...prev, { from: "you", text: label }]);
     setBusy(true);
 
-    const levelForThisAsk = Math.min(hintLevel, problem.hints.length);
+    const level = Math.min(hintLevel, problem.hints.length);
     let answer = null;
-    const apiBase = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
-    if (apiBase) {
-      try {
-        const res = await fetch(`${apiBase}/api/ai/coach`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          body: JSON.stringify({
-            mode,
-            question: text || "",
-            hintLevel: levelForThisAsk,
-            problem: {
-              title: problem.title,
-              pattern: problem.pattern,
-              difficulty: problem.difficulty,
-              statement: problem.statement,
-              hints: problem.hints,
-              targetComplexity: problem.targetComplexity,
-            },
-            code,
-            boardSummary: getBoardSummary ? getBoardSummary() : "",
-          }),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          answer = data.result || null;
-        }
-      } catch {
-        answer = null;
-      }
+    try {
+      const data = await apiFetch("/api/ai/coach", {
+        method: "POST",
+        body: JSON.stringify({
+          mode,
+          question: text || "",
+          hintLevel: level,
+          problem: {
+            title: problem.title,
+            pattern: problem.pattern,
+            difficulty: problem.difficulty,
+            statement: problem.statement,
+            hints: problem.hints,
+            targetComplexity: problem.targetComplexity,
+          },
+          code,
+          boardSummary: getBoardSummary ? getBoardSummary() : "",
+        }),
+      });
+      answer = data.result || null;
+    } catch {
+      answer = null;
     }
-    if (!answer) answer = fallbackAnswer(mode, problem, levelForThisAsk);
+
+    if (!answer) answer = fallbackAnswer(mode, problem, level);
     if (mode === "hint") {
-      setHintLevel((level) => Math.min(level + 1, problem.hints.length + 1));
+      setHintLevel((value) => Math.min(value + 1, problem.hints.length + 1));
     }
     setMessages((prev) => [...prev, { from: "coach", text: answer }]);
     setBusy(false);
   };
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex flex-wrap gap-2 p-3 pb-0">
-        {MODES.map((mode) => (
-          <button
-            key={mode.id}
-            onClick={() => ask(mode.id)}
-            disabled={busy}
-            className="rounded-full border border-purple-800 bg-purple-950/40 px-3 py-1 text-xs text-purple-100 transition hover:bg-green-900 disabled:opacity-50"
-          >
-            {mode.label}
-            {mode.id === "hint" && hintLevel <= problem.hints.length
-              ? ` (level ${hintLevel})`
-              : ""}
-          </button>
-        ))}
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="border-b border-slate-800 p-3">
+        <div className="flex items-center gap-2">
+          <SparklesIcon className="h-4 w-4 text-violet-300" />
+          <h2 className="text-sm font-semibold text-white">AI coach</h2>
+          <span className="ml-auto text-[11px] text-slate-500">Hint-first</span>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {MODES.map((mode) => (
+            <button
+              key={mode.id}
+              type="button"
+              disabled={busy}
+              onClick={() => ask(mode.id)}
+              className="rounded-full border border-slate-800 bg-slate-900 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition hover:border-violet-700 hover:text-violet-200 disabled:opacity-50"
+            >
+              {mode.label}
+              {mode.id === "hint" && hintLevel <= problem.hints.length ? ` ${hintLevel}` : ""}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
+      <div ref={scrollRef} className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
         {messages.map((message, index) => (
           <div
             key={index}
-            className={`max-w-[92%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm ${
+            className={`max-w-[92%] whitespace-pre-wrap rounded-xl px-3 py-2 text-sm leading-6 ${
               message.from === "you"
-                ? "ml-auto bg-blue-950 text-white"
-                : "bg-gray-800 text-gray-100"
+                ? "ml-auto bg-emerald-700 text-white"
+                : "border border-slate-800 bg-slate-900 text-slate-200"
             }`}
           >
             {message.text}
           </div>
         ))}
-        {busy && <p className="text-xs text-gray-400">Coach is thinking…</p>}
+        {busy && <p className="text-xs text-slate-500">Coach is thinking…</p>}
       </div>
 
       <form
-        className="flex gap-2 p-3 pt-0"
+        className="flex gap-2 border-t border-slate-800 p-3"
         onSubmit={(event) => {
           event.preventDefault();
           if (!question.trim()) return;
@@ -136,15 +136,16 @@ export default function AiCoach({ problem, code, getBoardSummary }) {
         <input
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
-          placeholder="Ask about this problem…"
-          className="min-w-0 flex-1 rounded-xl bg-gray-900 px-3 py-2 text-sm text-white outline-none ring-purple-800 focus:ring-2"
+          placeholder="Where are you stuck?"
+          className="min-w-0 flex-1 rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500 outline-none focus:border-violet-600"
         />
         <button
           type="submit"
-          disabled={busy}
-          className="rounded-xl bg-gray-900 px-4 py-2 text-sm text-white transition hover:bg-green-900 disabled:opacity-50"
+          disabled={busy || !question.trim()}
+          className="grid w-10 place-items-center rounded-lg bg-violet-600 text-white transition hover:bg-violet-500 disabled:opacity-50"
+          aria-label="Ask coach"
         >
-          Ask
+          <PaperAirplaneIcon className="h-4 w-4" />
         </button>
       </form>
     </div>
