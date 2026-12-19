@@ -44,7 +44,7 @@ app.use(express.json({ limit: "1mb" }));
 app.use(cookieParser());
 app.use(cors(corsOptions));
 app.get("/api/health", (req, res) => {
-  res.json({ ok: true, session: sessionStoreStatus() });
+  res.json({ ok: true, database: connectToDB.dbStatus(), session: sessionStoreStatus() });
 });
 app.use("/api", allRoute);
 
