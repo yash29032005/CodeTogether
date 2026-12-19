@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { BookmarkIcon, MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { BookmarkIcon as BookmarkSolidIcon } from "@heroicons/react/24/solid";
-import { PATTERNS } from "../../data/problems";
+import { LISTS, PATTERNS } from "../../data/problems";
 import {
   STATUS_OPTIONS,
   getRecord,
@@ -25,8 +25,12 @@ const STATUS_CLASS = {
   mastered: "bg-yellow-300",
 };
 
+const DONE = ["completed", "revision-1", "revision-2", "revision-3", "mastered"];
+
 export default function ProblemBrowser({
   problems,
+  list,
+  onListChange,
   state,
   selectedId,
   onSelect,
@@ -37,14 +41,23 @@ export default function ProblemBrowser({
   const [status, setStatus] = useState("all");
   const [bookmarkedOnly, setBookmarkedOnly] = useState(false);
 
-  const completedCount = problems.filter((problem) => {
-    const value = normalizeStatus(getRecord(state, problem.id).status);
-    return ["completed", "revision-1", "revision-2", "revision-3", "mastered"].includes(value);
-  }).length;
+  const listProblems = useMemo(
+    () => problems.filter((problem) => problem.lists?.includes(list)),
+    [problems, list]
+  );
+  const listPatterns = useMemo(
+    () => PATTERNS.filter((name) => listProblems.some((problem) => problem.pattern === name)),
+    [listProblems]
+  );
+  const completedIn = (items) =>
+    items.filter((problem) =>
+      DONE.includes(normalizeStatus(getRecord(state, problem.id).status))
+    ).length;
+  const completedCount = completedIn(listProblems);
 
   const visible = useMemo(
     () =>
-      problems.filter((problem) => {
+      listProblems.filter((problem) => {
         const record = getRecord(state, problem.id);
         if (bookmarkedOnly && !record.bookmarked) return false;
         if (pattern !== "All patterns" && problem.pattern !== pattern) return false;
@@ -59,7 +72,7 @@ export default function ProblemBrowser({
         }
         return true;
       }),
-    [bookmarkedOnly, pattern, problems, search, state, status]
+    [bookmarkedOnly, pattern, listProblems, search, state, status]
   );
 
   return (
@@ -67,17 +80,42 @@ export default function ProblemBrowser({
       <div className="border-b border-slate-800 p-3">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-semibold text-white">DSA roadmap</h2>
+            <h2 className="text-sm font-semibold text-white">NeetCode roadmap</h2>
             <p className="mt-0.5 text-xs text-slate-400">
-              {completedCount} of {problems.length} completed
+              {completedCount} of {listProblems.length} completed in NeetCode {list}
             </p>
           </div>
           <div className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-800">
             <div
               className="h-full rounded-full bg-emerald-500 transition-all"
-              style={{ width: `${(completedCount / problems.length) * 100}%` }}
+              style={{ width: `${listProblems.length ? (completedCount / listProblems.length) * 100 : 0}%` }}
             />
           </div>
+        </div>
+
+        <div className="mt-3 grid grid-cols-3 gap-1 rounded-lg border border-slate-800 bg-slate-950 p-1" role="tablist" aria-label="Problem list">
+          {LISTS.map((option) => {
+            const items = problems.filter((problem) => problem.lists?.includes(option.value));
+            const done = completedIn(items);
+            const active = list === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => onListChange(option.value)}
+                className={`rounded-md px-2 py-1.5 text-center transition ${
+                  active ? "bg-emerald-600 text-white" : "text-slate-400 hover:bg-slate-900 hover:text-slate-100"
+                }`}
+              >
+                <span className="block text-xs font-semibold">NeetCode {option.value}</span>
+                <span className={`block text-[10px] ${active ? "text-emerald-100" : "text-slate-500"}`}>
+                  {done}/{items.length} done
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         <label className="relative mt-3 block">
@@ -97,7 +135,7 @@ export default function ProblemBrowser({
             className="min-w-0 rounded-lg border border-slate-800 bg-slate-950 px-2 py-2 text-xs text-slate-200 outline-none focus:border-emerald-600"
             aria-label="Filter by pattern"
           >
-            {["All patterns", ...PATTERNS].map((value) => (
+            {["All patterns", ...listPatterns].map((value) => (
               <option key={value}>{value}</option>
             ))}
           </select>
@@ -134,13 +172,16 @@ export default function ProblemBrowser({
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto p-2">
-        {PATTERNS.map((patternName) => {
+        {listPatterns.map((patternName) => {
           const group = visible.filter((problem) => problem.pattern === patternName);
           if (!group.length) return null;
           return (
             <section key={patternName} className="mb-3">
               <h3 className="px-2 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
                 {patternName}
+                <span className="ml-2 normal-case tracking-normal text-slate-600">
+                  {completedIn(group)}/{group.length}
+                </span>
               </h3>
               <div className="space-y-1">
                 {group.map((problem) => {

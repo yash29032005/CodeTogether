@@ -35,8 +35,8 @@ const STEPS = [
 const FEATURES = [
   {
     icon: CodeBracketIcon,
-    title: "25 problems, 8 patterns",
-    description: "A focused roadmap across hashing, pointers, windows, stacks, search, lists, trees, and DP.",
+    title: "NeetCode 75, 150, and 250",
+    description: "Pick your roadmap size and work through 18 patterns, from hashing and pointers to graphs, DP, and bit manipulation.",
   },
   {
     icon: ChartBarIcon,
@@ -46,7 +46,7 @@ const FEATURES = [
   {
     icon: UserGroupIcon,
     title: "Rooms when you need them",
-    description: "Share a room code for chat, a shared sketchpad, and explicit code sharing with a study partner.",
+    description: "Share a room code for chat, live code and sketch sync, and see who is editing or drawing.",
   },
 ];
 

@@ -17,19 +17,27 @@ the same workspace.
 
 ## Features
 
-- **25 problems across 8 patterns**: Arrays & Hashing, Two Pointers, Sliding
-  Window, Stack, Binary Search, Linked List, Trees, and Dynamic Programming.
-- **Problem-specific visualizer**: Two Sum starts with an array and hash map;
-  other problems use sets, pointers, windows, stacks, linked lists, trees, or
-  DP tables. Inputs are editable and steps can be played or scrubbed manually.
+- **NeetCode 75 / 150 / 250 lists**: switch between the three roadmaps in the
+  workspace (Blind 75 ⊂ NeetCode 150 ⊂ NeetCode 250, 250 unique problems
+  across 18 patterns). Every problem has a detailed original description,
+  three input/output examples, hints, starter code, list badges, and a link
+  to the matching LeetCode problem. Selection persists in the URL
+  (`?list=75|150|250`) and local storage; default is NeetCode 150.
+- **Problem-specific visualizer**: the original 25 problems have bespoke
+  visualizers (array + hash map, sets, pointers, windows, stacks, linked
+  lists, trees, DP tables); every other catalog problem gets a pattern
+  walkthrough built from its hints. Inputs are editable and steps can be
+  played or scrubbed manually.
 - **Custom sketchpad**: themed drawing canvas with colours, eraser, undo/redo,
   planning guide, PNG export, per-problem saving, and room sync. Excalidraw is
   no longer used.
 - **Code editor and real tests**: Monaco JavaScript editor with sandboxed
-  in-browser test execution.
+  in-browser test execution for the original 25 problems. Other catalog
+  problems say clearly that built-in tests are not available yet and point
+  at the examples / LeetCode sync instead of pretending to run tests.
 - **AI coach**: hint-first Gemini coaching with built-in hint fallback.
-- **Study rooms**: room codes, presence, chat, shared sketchpad, and explicit
-  code sharing over Socket.IO.
+- **Study rooms**: room codes, presence (who is editing/drawing), chat with
+  typing indicator, live code + sketch sync over Socket.IO.
 - **Revision tracking**: Not started → In progress → Completed → Revision 1 →
   Revision 2 → Revision 3 → Mastered.
 - **Own-words notes**: one persistent note per problem, with prompts for the

@@ -518,8 +518,47 @@ function buildSteps(problem, input) {
       return steps;
     }
 
-    default:
-      return [step(problem.dataStructure, "Change the input and step through the idea before coding.")];
+    default: {
+      // Generic pattern walkthrough for catalog problems without a bespoke
+      // visualizer: the pattern idea, then the problem's own hints as steps.
+      const PATTERN_IDEAS = {
+        "Arrays & Hashing": "Trade space for time: remember what you have seen in a hash map or set so each lookup is O(1).",
+        "Two Pointers": "Keep two indices moving toward each other (or in the same direction) and decide which one moves from what they point at.",
+        "Sliding Window": "Grow a window on the right, shrink it from the left whenever it breaks the rule, and track the best valid window.",
+        Stack: "Push work onto a stack and resolve it when the next element arrives; the top is always the most recent unresolved item.",
+        "Binary Search": "Halve the search space each step: check the middle, then discard the half that cannot contain the answer.",
+        "Linked List": "Rewire next pointers carefully, usually with a dummy head and slow/fast pointers; never lose the rest of the list.",
+        Trees: "Think recursively: solve the left and right subtrees, then combine; pass down bounds or return values up.",
+        "Heap / Priority Queue": "Keep the best candidates in a heap so the next one you need is always on top in O(log n).",
+        Backtracking: "Choose, explore, un-choose: build a candidate step by step and prune branches that cannot work.",
+        Tries: "Store words character by character in a tree so shared prefixes are shared work; search walks one node per character.",
+        Graphs: "Model it as nodes and edges, then BFS for shortest paths or DFS for reachability, marking visited as you go.",
+        "Advanced Graphs": "Weighted or constrained graphs usually mean Dijkstra, union-find, or a topological order with a twist.",
+        "1-D Dynamic Programming": "Define dp[i] for a prefix, write the recurrence from smaller answers, and fill it in order.",
+        "2-D Dynamic Programming": "Define dp over two dimensions (two strings, or row and column) and fill the table from base cases up.",
+        Greedy: "Make the locally best choice each step and argue it never hurts the final answer; sorting often comes first.",
+        Intervals: "Sort by start (or end) time, then sweep once, merging or counting overlaps against the last kept interval.",
+        "Math & Geometry": "Look for the arithmetic pattern or in-place matrix transformation instead of simulating naively.",
+        "Bit Manipulation": "XOR cancels pairs, AND/OR/shifts isolate bits; think in binary and count set bits.",
+      };
+      const idea = PATTERN_IDEAS[problem.pattern] || "Break the problem into smaller pieces and look for repeated work.";
+      const hints = problem.hints || [];
+      return [
+        step(`${problem.pattern} pattern`, idea, { active: nums.length ? [0] : [] }),
+        step("First observation", hints[0] || "Restate what the input gives you and what must be returned.", {
+          active: nums.length > 1 ? [1] : [],
+        }),
+        step("Core technique", hints[1] || `The main tool here is: ${problem.dataStructure}.`, {
+          active: nums.length > 2 ? [2] : [],
+        }),
+        step("Key detail", hints[2] || "Watch the edge cases: empty input, duplicates, and boundaries.", {
+          active: nums.length > 3 ? [3] : [],
+        }),
+        step("Target complexity", `Aim for ${problem.targetComplexity}. Dry-run Example 1 from the Problem tab, then code it.`, {
+          result: problem.targetComplexity,
+        }),
+      ];
+    }
   }
 }
 
