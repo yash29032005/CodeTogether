@@ -14,6 +14,8 @@ export default function RoomPanel({
   chat,
   notice,
   sharedCode,
+  typingUsers = [],
+  onTyping,
   onCreateRoom,
   onJoinRoom,
   onLeaveRoom,
@@ -153,6 +155,11 @@ export default function RoomPanel({
         )}
       </div>
 
+      {typingUsers.length > 0 && (
+        <p className="border-t border-slate-800 px-3 pt-2 text-xs italic text-slate-400">
+          {typingUsers.join(", ")} {typingUsers.length === 1 ? "is" : "are"} typing…
+        </p>
+      )}
       <form
         className="flex gap-2 border-t border-slate-800 p-3"
         onSubmit={(event) => {
@@ -164,7 +171,11 @@ export default function RoomPanel({
       >
         <input
           value={message}
-          onChange={(event) => setMessage(event.target.value)}
+          onChange={(event) => {
+            setMessage(event.target.value);
+            onTyping?.(event.target.value.length > 0);
+          }}
+          onBlur={() => onTyping?.(false)}
           placeholder="Message the room"
           maxLength={2000}
           className="min-w-0 flex-1 rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500 outline-none focus:border-emerald-600"
