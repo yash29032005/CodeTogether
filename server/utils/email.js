@@ -89,15 +89,22 @@ function emailProvider() {
 }
 
 function parseEmailFrom(value) {
-  const raw = String(value || "").trim();
-  const match = raw.match(/^(.*?)<([^>]+)>$/);
-  if (match) {
+  // Host dashboards (Render etc.) store env values literally, so a value
+  // pasted with surrounding quotes keeps them. Strip quotes and extract the
+  // address wherever it appears instead of requiring one exact format.
+  const raw = String(value || "")
+    .trim()
+    .replace(/^["']+|["']+$/g, "")
+    .trim();
+  const bracketed = raw.match(/^(.*?)<([^>]+)>/);
+  if (bracketed) {
     return {
-      name: match[1].trim().replace(/^"|"$/g, "") || "CodeTogether",
-      email: match[2].trim(),
+      name: bracketed[1].trim().replace(/^["']+|["']+$/g, "") || "CodeTogether",
+      email: bracketed[2].trim(),
     };
   }
-  return { name: "CodeTogether", email: raw };
+  const bare = raw.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
+  return { name: "CodeTogether", email: bare ? bare[0] : raw };
 }
 
 let transporter = null;
