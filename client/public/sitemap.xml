@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- IMPORTANT: replace YOUR-FRONTEND-DOMAIN with the real deployed frontend domain (e.g. codetogether.onrender.com) before submitting this sitemap to Google Search Console. See README "Blog, SEO, and analytics". -->
+<!-- Live frontend: https://codetogether-ls34.onrender.com — update these URLs if a custom domain is added. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://YOUR-FRONTEND-DOMAIN/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
-  <url><loc>https://YOUR-FRONTEND-DOMAIN/blog</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://YOUR-FRONTEND-DOMAIN/analytics</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://YOUR-FRONTEND-DOMAIN/blog/neetcode-150-roadmap-guide</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://YOUR-FRONTEND-DOMAIN/blog/blind-75-vs-neetcode-150-vs-250</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://YOUR-FRONTEND-DOMAIN/blog/dsa-roadmap-for-beginners</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://YOUR-FRONTEND-DOMAIN/blog/leetcode-patterns-cheat-sheet</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://YOUR-FRONTEND-DOMAIN/blog/two-pointers-pattern-guide</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://YOUR-FRONTEND-DOMAIN/blog/sliding-window-pattern-guide</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://YOUR-FRONTEND-DOMAIN/blog/binary-search-on-answer-guide</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://YOUR-FRONTEND-DOMAIN/blog/dynamic-programming-patterns-guide</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://YOUR-FRONTEND-DOMAIN/blog/graph-algorithms-coding-interviews</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://YOUR-FRONTEND-DOMAIN/blog/binary-tree-traversals-guide</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://YOUR-FRONTEND-DOMAIN/blog/hash-map-patterns-leetcode</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://YOUR-FRONTEND-DOMAIN/blog/spaced-repetition-dsa-revision</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://codetogether-ls34.onrender.com/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://codetogether-ls34.onrender.com/blog</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://codetogether-ls34.onrender.com/analytics</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://codetogether-ls34.onrender.com/blog/neetcode-150-roadmap-guide</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://codetogether-ls34.onrender.com/blog/blind-75-vs-neetcode-150-vs-250</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://codetogether-ls34.onrender.com/blog/dsa-roadmap-for-beginners</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://codetogether-ls34.onrender.com/blog/leetcode-patterns-cheat-sheet</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://codetogether-ls34.onrender.com/blog/two-pointers-pattern-guide</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://codetogether-ls34.onrender.com/blog/sliding-window-pattern-guide</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://codetogether-ls34.onrender.com/blog/binary-search-on-answer-guide</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://codetogether-ls34.onrender.com/blog/dynamic-programming-patterns-guide</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://codetogether-ls34.onrender.com/blog/graph-algorithms-coding-interviews</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://codetogether-ls34.onrender.com/blog/binary-tree-traversals-guide</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://codetogether-ls34.onrender.com/blog/hash-map-patterns-leetcode</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://codetogether-ls34.onrender.com/blog/spaced-repetition-dsa-revision</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
 </urlset>
