@@ -3,10 +3,15 @@ import { Navigate, Route, Routes, useParams, useSearchParams } from "react-route
 import Navbar from "./Components/Navbar";
 import Firstpage from "./Pages/Firstpage";
 import VerifyEmailPage from "./Pages/VerifyEmailPage";
+import { useAnalytics } from "./Utils/analytics";
 
 // The workspace carries Monaco and the visualizer; load it only when the user
 // actually enters it so the landing page stays light.
 const Editorpage = lazy(() => import("./Pages/Editorpage"));
+// Blog and analytics stay out of the landing bundle too.
+const BlogPage = lazy(() => import("./Pages/BlogPage"));
+const BlogPostPage = lazy(() => import("./Pages/BlogPostPage"));
+const AnalyticsPage = lazy(() => import("./Pages/AnalyticsPage"));
 
 function LegacyPracticeRedirect() {
   const { id } = useParams();
@@ -29,6 +34,7 @@ function WorkspaceFallback() {
 }
 
 export default function App() {
+  useAnalytics();
   return (
     <Routes>
       <Route
@@ -49,6 +55,30 @@ export default function App() {
         }
       />
       <Route path="/verify-email" element={<VerifyEmailPage />} />
+      <Route
+        path="/blog"
+        element={
+          <Suspense fallback={<WorkspaceFallback />}>
+            <BlogPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/blog/:slug"
+        element={
+          <Suspense fallback={<WorkspaceFallback />}>
+            <BlogPostPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/analytics"
+        element={
+          <Suspense fallback={<WorkspaceFallback />}>
+            <AnalyticsPage />
+          </Suspense>
+        }
+      />
 
       {/* Practice is no longer a separate product flow. Old links land in
           the same unified workspace as Start Coding. */}

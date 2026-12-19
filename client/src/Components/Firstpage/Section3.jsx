@@ -1,5 +1,5 @@
 import React, { useContext } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ArrowRightIcon, CheckIcon } from "@heroicons/react/24/outline";
 import { UserContext } from "../../Context/UserContext";
 import { openLogin } from "../../Utils/api";
@@ -85,14 +85,22 @@ export default function Section3() {
 
       <footer className="relative z-10 mx-auto mt-10 flex max-w-6xl flex-col gap-2 border-t border-slate-900 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
         <p>CodeTogether — DSA practice with visualization, notes, and revision.</p>
-        <a
-          href="https://github.com/yash29032005/CodeTogether"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="font-medium text-slate-400 hover:text-white"
-        >
-          View source on GitHub
-        </a>
+        <nav className="flex gap-5">
+          <Link to="/blog" className="font-medium text-slate-400 hover:text-white">
+            Blog
+          </Link>
+          <Link to="/analytics" className="font-medium text-slate-400 hover:text-white">
+            Analytics
+          </Link>
+          <a
+            href="https://github.com/yash29032005/CodeTogether"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-medium text-slate-400 hover:text-white"
+          >
+            View source on GitHub
+          </a>
+        </nav>
       </footer>
     </section>
   );
