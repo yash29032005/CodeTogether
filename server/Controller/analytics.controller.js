@@ -90,8 +90,16 @@ function growthPercent(current, previous) {
   return Math.round(((current - previous) / previous) * 1000) / 10;
 }
 
+let summaryCache = null;
+let summaryCacheAt = 0;
+
 // GET /api/analytics/summary — public aggregates only, no per-user data.
+// Cached for 60s; if the database hiccups, the last good summary is served
+// instead of an error page.
 exports.summary = async (req, res) => {
+  if (summaryCache && Date.now() - summaryCacheAt < 60000) {
+    return res.json(summaryCache);
+  }
   try {
     const today = dayKey(new Date());
     const since30 = dayKey(daysAgo(29));
@@ -183,7 +191,7 @@ exports.summary = async (req, res) => {
       daily.push(byDay.get(key) || { day: key, views: 0, uniques: 0 });
     }
 
-    return res.json({
+    const payload = {
       totalViews,
       totalUniqueVisitors: totalUniques,
       uniqueToday: uniquesToday,
@@ -201,9 +209,13 @@ exports.summary = async (req, res) => {
       registeredUsers,
       problemsCompleted,
       generatedAt: new Date().toISOString(),
-    });
+    };
+    summaryCache = payload;
+    summaryCacheAt = Date.now();
+    return res.json(payload);
   } catch (error) {
     console.error("Analytics summary error:", error.message);
-    return res.status(500).json({ error: "Could not load analytics summary." });
+    if (summaryCache) return res.json(summaryCache);
+    return res.status(503).json({ error: "Could not load analytics summary." });
   }
 };

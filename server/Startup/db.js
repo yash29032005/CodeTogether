@@ -16,20 +16,63 @@ async function dropLegacyNameIndex() {
   }
 }
 
-function connectToDB() {
+let connecting = false;
+let retryTimer = null;
+let retryDelayMs = 2000;
+let indexCleanupDone = false;
+
+function scheduleReconnect() {
+  if (retryTimer || connecting) return;
+  retryTimer = setTimeout(() => {
+    retryTimer = null;
+    connectToDB();
+  }, retryDelayMs);
+  retryDelayMs = Math.min(retryDelayMs * 2, 60000);
+}
+
+// MongoDB connections can drop (Atlas maintenance, network blips, free-tier
+// limits). Without a reconnect loop every DB query then buffers for ~10s and
+// fails, which surfaced as "Analytics are temporarily unavailable" while
+// /api/health still looked fine. Keep retrying with backoff until connected.
+async function connectToDB() {
+  if (connecting || mongoose.connection.readyState === 1) return;
+  if (!process.env.MONGO_URL) {
+    console.error("MONGO_URL is not set; database features are unavailable.");
+    return;
+  }
+  connecting = true;
   try {
-    mongoose
-      .connect(process.env.MONGO_URL)
-      .then(async () => {
-        console.log("MongoDB connected successfully");
-        await dropLegacyNameIndex();
-      })
-      .catch((err) => {
-        console.log("MongoDB error", err);
-      });
+    await mongoose.connect(process.env.MONGO_URL, {
+      serverSelectionTimeoutMS: 8000,
+      heartbeatFrequencyMS: 10000,
+      maxPoolSize: 10,
+    });
+    retryDelayMs = 2000;
+    console.log("MongoDB connected successfully");
+    if (!indexCleanupDone) {
+      indexCleanupDone = true;
+      await dropLegacyNameIndex();
+    }
   } catch (error) {
-    console.log("Unexpected Error", error);
+    console.error("MongoDB connection error:", error.message);
+    scheduleReconnect();
+  } finally {
+    connecting = false;
   }
 }
 
+mongoose.connection.on("disconnected", () => {
+  console.error("MongoDB disconnected; scheduling reconnect.");
+  scheduleReconnect();
+});
+mongoose.connection.on("error", (error) => {
+  console.error("MongoDB connection error event:", error.message);
+});
+
+function dbStatus() {
+  const states = ["disconnected", "connected", "connecting", "disconnecting"];
+  return states[mongoose.connection.readyState] || "unknown";
+}
+
 module.exports = connectToDB;
+module.exports.dbStatus = dbStatus;
