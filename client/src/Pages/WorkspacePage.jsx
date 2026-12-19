@@ -109,7 +109,42 @@ export default function WorkspacePage({ user, setUser, logout }) {
   const [chat, setChat] = useState([]);
   const [sharedCode, setSharedCode] = useState(null);
   const [roomNotice, setRoomNotice] = useState("");
+  const [activity, setActivity] = useState(null);
+  const [typingUsers, setTypingUsers] = useState([]);
   const username = user?.name || "Coder";
+  const problemRef = useRef(problem);
+  problemRef.current = problem;
+  const codeEmitTimer = useRef(null);
+  const activityEmitAt = useRef(0);
+  const typingEmitAt = useRef(0);
+
+  const emitActivity = useCallback(
+    (kind) => {
+      if (!joinedRoom) return;
+      const now = Date.now();
+      if (now - activityEmitAt.current < 1200) return;
+      activityEmitAt.current = now;
+      socket.emit("workspace-activity", {
+        roomId: joinedRoom,
+        kind,
+        problemId: problemRef.current.id,
+        username,
+      });
+    },
+    [joinedRoom, username]
+  );
+
+  // Activity and typing indicators expire on their own.
+  useEffect(() => {
+    if (!activity) return undefined;
+    const timer = window.setTimeout(() => setActivity(null), 3500);
+    return () => window.clearTimeout(timer);
+  }, [activity]);
+  useEffect(() => {
+    if (!typingUsers.length) return undefined;
+    const timer = window.setTimeout(() => setTypingUsers([]), 3500);
+    return () => window.clearTimeout(timer);
+  }, [typingUsers]);
 
   const updateRecord = useCallback(
     (problemId, patch, { push = true } = {}) => {
@@ -225,9 +260,35 @@ export default function WorkspacePage({ user, setUser, logout }) {
     const onSharedCode = ({ code: incoming, username: from }) => {
       if (from !== username) setSharedCode({ code: incoming, from });
     };
-    const onState = ({ board, problemId }) => {
+    const onCodeUpdate = ({ code: incoming, problemId, username: from }) => {
+      if (from === username || typeof incoming !== "string") return;
+      if (problemId && problemId !== problemRef.current.id) return;
+      updateRecord(problemRef.current.id, { code: incoming }, { push: false });
+      setActivity({ username: from, kind: "editing", at: Date.now() });
+    };
+    const onActivity = ({ kind, username: from }) => {
+      if (from && from !== username) {
+        setActivity({ username: from, kind, at: Date.now() });
+      }
+    };
+    const onTyping = ({ username: from, typing }) => {
+      if (!from || from === username) return;
+      setTypingUsers((prev) =>
+        typing
+          ? [...new Set([...prev, from])]
+          : prev.filter((name) => name !== from)
+      );
+    };
+    const onState = ({ board, problemId, code: roomCode, codeProblemId }) => {
       if (Array.isArray(board) && board.length) {
         updateCurrent({ board }, { push: false });
+      }
+      if (
+        typeof roomCode === "string" &&
+        roomCode &&
+        (!codeProblemId || codeProblemId === problemRef.current.id)
+      ) {
+        updateRecord(problemRef.current.id, { code: roomCode }, { push: false });
       }
       if (problemId && problemId !== problem.id) {
         const other = getProblem(problemId);
@@ -243,6 +304,9 @@ export default function WorkspacePage({ user, setUser, logout }) {
     socket.on("workspace-board-update", onBoard);
     socket.on("workspace-context-update", onContext);
     socket.on("workspace-code-share", onSharedCode);
+    socket.on("workspace-code-update", onCodeUpdate);
+    socket.on("workspace-activity", onActivity);
+    socket.on("chat-typing", onTyping);
     socket.on("workspace-state", onState);
     socket.emit("workspace-join", {
       roomId: joinedRoom,
@@ -257,6 +321,9 @@ export default function WorkspacePage({ user, setUser, logout }) {
       socket.off("workspace-board-update", onBoard);
       socket.off("workspace-context-update", onContext);
       socket.off("workspace-code-share", onSharedCode);
+      socket.off("workspace-code-update", onCodeUpdate);
+      socket.off("workspace-activity", onActivity);
+      socket.off("chat-typing", onTyping);
       socket.off("workspace-state", onState);
       socket.emit("leave-room");
     };
@@ -284,6 +351,8 @@ export default function WorkspacePage({ user, setUser, logout }) {
     setPresence([]);
     setChat([]);
     setSharedCode(null);
+    setActivity(null);
+    setTypingUsers([]);
     const next = new URLSearchParams(searchParams);
     next.delete("room");
     next.delete("roomId");
@@ -292,6 +361,7 @@ export default function WorkspacePage({ user, setUser, logout }) {
 
   const handleBoardChange = (strokes) => {
     updateCurrent({ board: strokes });
+    emitActivity("drawing");
     if (joinedRoom) {
       socket.emit("workspace-board-update", {
         roomId: joinedRoom,
@@ -301,6 +371,30 @@ export default function WorkspacePage({ user, setUser, logout }) {
         username,
       });
     }
+  };
+
+  const handleCodeChange = (value) => {
+    const nextCode = value ?? "";
+    updateCurrent({ code: nextCode });
+    if (!joinedRoom) return;
+    emitActivity("editing");
+    window.clearTimeout(codeEmitTimer.current);
+    codeEmitTimer.current = window.setTimeout(() => {
+      socket.emit("workspace-code-update", {
+        roomId: joinedRoom,
+        problemId: problem.id,
+        code: nextCode,
+        username,
+      });
+    }, 350);
+  };
+
+  const handleTyping = (typing) => {
+    if (!joinedRoom) return;
+    const now = Date.now();
+    if (typing && now - typingEmitAt.current < 1500) return;
+    typingEmitAt.current = now;
+    socket.emit("chat-typing", { roomId: joinedRoom, username, typing });
   };
 
   const runProblemTests = async () => {
@@ -368,6 +462,15 @@ export default function WorkspacePage({ user, setUser, logout }) {
             {joinedRoom ? ` · Room ${joinedRoom}` : ""}
           </p>
         </div>
+
+        {activity && joinedRoom && (
+          <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-violet-900 bg-violet-950/50 py-1 pl-1 pr-2.5 text-[11px] font-medium text-violet-100 md:flex">
+            <span className="grid h-5 w-5 place-items-center rounded-full bg-violet-600 text-[9px] font-bold text-white">
+              {initials(activity.username)}
+            </span>
+            {activity.username} is {activity.kind === "drawing" ? "drawing" : "editing code"}…
+          </span>
+        )}
 
         <select
           value={normalizeStatus(record.status)}
@@ -560,7 +663,7 @@ export default function WorkspacePage({ user, setUser, logout }) {
                     language="javascript"
                     theme="vs-dark"
                     value={code}
-                    onChange={(value) => updateCurrent({ code: value ?? "" })}
+                    onChange={handleCodeChange}
                     options={{
                       minimap: { enabled: false },
                       fontSize: 14,
@@ -619,6 +722,7 @@ export default function WorkspacePage({ user, setUser, logout }) {
                 key={problem.id}
                 strokes={record.board || []}
                 onChange={handleBoardChange}
+                onActivity={() => emitActivity("drawing")}
                 problemTitle={problem.title}
               />
             )}
@@ -656,6 +760,8 @@ export default function WorkspacePage({ user, setUser, logout }) {
                 chat={chat}
                 notice={roomNotice}
                 sharedCode={sharedCode}
+                typingUsers={typingUsers}
+                onTyping={handleTyping}
                 onCreateRoom={() => joinRoom(makeRoomCode())}
                 onJoinRoom={joinRoom}
                 onLeaveRoom={leaveRoom}
@@ -670,14 +776,15 @@ export default function WorkspacePage({ user, setUser, logout }) {
                   setCenterTab("code");
                   setMobileTab("code");
                 }}
-                onSendChat={(message) =>
+                onSendChat={(message) => {
+                  handleTyping(false);
                   socket.emit("chat-message", {
                     roomId: joinedRoom,
                     username,
                     message,
                     timestamp: new Date().toISOString(),
-                  })
-                }
+                  });
+                }}
               />
             )}
             {rightTab === "progress" && (

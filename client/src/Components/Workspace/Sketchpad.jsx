@@ -41,7 +41,7 @@ function drawStrokes(ctx, strokes, width, height) {
   }
 }
 
-export default function Sketchpad({ strokes, onChange, problemTitle }) {
+export default function Sketchpad({ strokes, onChange, onActivity, problemTitle }) {
   const canvasRef = useRef(null);
   const wrapRef = useRef(null);
   const drawingRef = useRef(null);
@@ -103,6 +103,7 @@ export default function Sketchpad({ strokes, onChange, problemTitle }) {
 
   const moveDrawing = (event) => {
     if (!drawingRef.current) return;
+    onActivity?.();
     const point = pointFromEvent(event);
     const points = drawingRef.current.points;
     const last = points[points.length - 1];

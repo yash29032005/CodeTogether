@@ -71,7 +71,7 @@ function cleanUsername(value) {
 
 function ensureRoom(roomId) {
   if (!rooms[roomId]) {
-    rooms[roomId] = { users: new Set(), files: [], board: [], problemId: null };
+    rooms[roomId] = { users: new Set(), files: [], board: [], problemId: null, code: null, codeProblemId: null };
   }
   return rooms[roomId];
 }
@@ -173,7 +173,7 @@ io.on("connection", (socket) => {
     if (!room.problemId && problemId) room.problemId = problemId;
 
     io.to(roomId).emit("room-users", Array.from(room.users));
-    const state = { board: room.board || [], problemId: room.problemId };
+    const state = { board: room.board || [], problemId: room.problemId, code: room.code, codeProblemId: room.codeProblemId };
     socket.emit("workspace-state", state);
     socket.emit("practice-state", state);
     const context = { problemId: problemId || room.problemId, username };
@@ -228,6 +228,41 @@ io.on("connection", (socket) => {
     socket.to(roomId).emit("practice-code-share", update);
   }
 
+  function codeUpdate(payload = {}) {
+    const roomId = cleanRoomId(payload.roomId || socket.roomId);
+    if (!rooms[roomId] || typeof payload.code !== "string") return;
+    const problemId = String(payload.problemId || "").slice(0, 100);
+    rooms[roomId].code = payload.code.slice(0, 50000);
+    rooms[roomId].codeProblemId = problemId;
+    if (problemId) rooms[roomId].problemId = problemId;
+    socket.to(roomId).emit("workspace-code-update", {
+      code: rooms[roomId].code,
+      problemId,
+      username: cleanUsername(payload.username || socket.username),
+    });
+  }
+
+  function activityUpdate(payload = {}) {
+    const roomId = cleanRoomId(payload.roomId || socket.roomId);
+    if (!rooms[roomId]) return;
+    const kind = ["editing", "drawing"].includes(payload.kind) ? payload.kind : null;
+    if (!kind) return;
+    socket.to(roomId).emit("workspace-activity", {
+      kind,
+      problemId: String(payload.problemId || "").slice(0, 100),
+      username: cleanUsername(payload.username || socket.username),
+    });
+  }
+
+  function chatTyping(payload = {}) {
+    const roomId = cleanRoomId(payload.roomId || socket.roomId);
+    if (!rooms[roomId]) return;
+    socket.to(roomId).emit("chat-typing", {
+      username: cleanUsername(payload.username || socket.username),
+      typing: Boolean(payload.typing),
+    });
+  }
+
   socket.on("workspace-join", joinWorkspace);
   socket.on("practice-join", joinWorkspace);
   socket.on("workspace-board-update", boardUpdate);
@@ -236,6 +271,9 @@ io.on("connection", (socket) => {
   socket.on("practice-context-update", contextUpdate);
   socket.on("workspace-code-share", codeShare);
   socket.on("practice-code-share", codeShare);
+  socket.on("workspace-code-update", codeUpdate);
+  socket.on("workspace-activity", activityUpdate);
+  socket.on("chat-typing", chatTyping);
 
   socket.on("leave-room", () => leaveCurrentRoom(socket));
   socket.on("disconnect", () => leaveCurrentRoom(socket));
