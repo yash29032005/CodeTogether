@@ -58,7 +58,7 @@ the same workspace.
 - MongoDB with Mongoose
 - Redis for persistent sessions
 - Google Gemini for the AI coach
-- SMTP (Brevo/Gmail) or Resend for verification email
+- Brevo HTTPS API / SMTP / Resend for verification email
 
 ## Local setup
 
@@ -112,12 +112,22 @@ Google: <API_BASE_URL>/api/auth/google/callback
 GitHub: <API_BASE_URL>/api/auth/github/callback
 ```
 
-Email verification supports SMTP (Brevo, Gmail app password, or any SMTP
-provider — works with a verified sender email, no owned domain needed) or the
-Resend API (needs a verified sending domain). SMTP is used when configured:
+Email verification supports the Brevo HTTPS API (recommended — works with a
+verified sender email, no owned domain needed, and no SMTP port, so it works
+on hosts like Render's free tier that block outbound SMTP), SMTP (Brevo,
+Gmail app password, or any SMTP provider), or the Resend API (needs a
+verified sending domain). Providers are checked in that order:
 
 ```env
-# Brevo example
+# Brevo API example (key from Brevo Settings -> SMTP & API -> API Keys;
+# this is not the SMTP key)
+BREVO_API_KEY=
+EMAIL_FROM=CodeTogether <your-verified-email@example.com>
+```
+
+Or SMTP, where outbound SMTP ports are open:
+
+```env
 SMTP_HOST=smtp-relay.brevo.com
 SMTP_PORT=587
 SMTP_USER=<SMTP login from Brevo Settings -> SMTP & API>
@@ -154,7 +164,7 @@ completions. It never asks for a LeetCode password or session cookie.
 - Set `API_BASE_URL` to the exact deployed API origin.
 - Provision Redis and set `REDIS_URL`.
 - Configure Google/GitHub OAuth credentials and callback URLs.
-- Configure email: Brevo/SMTP sender (no domain needed) or Resend with a verified sending domain.
+- Configure email: Brevo API key + verified sender (no domain needed; required on Render free tier, which blocks SMTP ports), SMTP, or Resend with a verified sending domain.
 - Set `AI_API_KEY` if live Gemini coaching is required.
 - Redeploy both client and server after merging.
 

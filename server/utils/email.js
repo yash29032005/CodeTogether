@@ -50,12 +50,20 @@ async function validateEmailDeliverability(email) {
   }
 }
 
-// Email can be sent two ways, checked in this order:
-//  1. SMTP (Brevo, Gmail app password, or any SMTP provider) — works with a
-//     verified sender email address, no owned domain required.
-//  2. Resend API — needs a verified sending domain.
-// EMAIL_FROM is required for both and must be an address the provider has
+// Email can be sent three ways, checked in this order:
+//  1. Brevo HTTPS API — works with a verified sender email address, no
+//     owned domain required, and no SMTP port needed. This is the option
+//     that works on hosts that block outbound SMTP ports (for example,
+//     Render free web services block ports 25/465/587, so SMTP times out).
+//  2. SMTP (Brevo, Gmail app password, or any SMTP provider) — also works
+//     with a verified sender email, but needs outbound SMTP ports open.
+//  3. Resend API — needs a verified sending domain.
+// EMAIL_FROM is required for all and must be an address the provider has
 // verified for this account.
+function brevoApiConfigured() {
+  return Boolean(process.env.BREVO_API_KEY && process.env.EMAIL_FROM);
+}
+
 function smtpConfigured() {
   return Boolean(
     process.env.SMTP_HOST &&
@@ -70,13 +78,26 @@ function resendConfigured() {
 }
 
 function emailConfigured() {
-  return smtpConfigured() || resendConfigured();
+  return brevoApiConfigured() || smtpConfigured() || resendConfigured();
 }
 
 function emailProvider() {
+  if (brevoApiConfigured()) return "brevo-api";
   if (smtpConfigured()) return "smtp";
   if (resendConfigured()) return "resend";
   return null;
+}
+
+function parseEmailFrom(value) {
+  const raw = String(value || "").trim();
+  const match = raw.match(/^(.*?)<([^>]+)>$/);
+  if (match) {
+    return {
+      name: match[1].trim().replace(/^"|"$/g, "") || "CodeTogether",
+      email: match[2].trim(),
+    };
+  }
+  return { name: "CodeTogether", email: raw };
 }
 
 let transporter = null;
@@ -109,6 +130,31 @@ function verificationContent({ name, verificationUrl }) {
     text: `Hi ${name || "there"},\n\nVerify your CodeTogether account:\n${verificationUrl}\n\nThis link expires in 24 hours. If you did not create this account, ignore this email.`,
     html: `<p>Hi ${safeName},</p><p>Verify your CodeTogether account:</p><p><a href="${verificationUrl}">Verify email</a></p><p>This link expires in 24 hours. If you did not create this account, ignore this email.</p>`,
   };
+}
+
+async function sendViaBrevoApi({ email, name, verificationUrl }) {
+  const { subject, text, html } = verificationContent({ name, verificationUrl });
+  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      "api-key": process.env.BREVO_API_KEY,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify({
+      sender: parseEmailFrom(process.env.EMAIL_FROM),
+      to: [{ email }],
+      subject,
+      textContent: text,
+      htmlContent: html,
+    }),
+  });
+
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error(`Verification email failed (${response.status}): ${detail.slice(0, 200)}`);
+  }
+  return { sent: true, provider: "brevo-api" };
 }
 
 async function sendViaSmtp({ email, name, verificationUrl }) {
@@ -156,9 +202,9 @@ async function sendVerificationEmail({ email, name, verificationUrl }) {
     return { sent: false, reason: "email-not-configured" };
   }
 
-  return provider === "smtp"
-    ? sendViaSmtp({ email, name, verificationUrl })
-    : sendViaResend({ email, name, verificationUrl });
+  if (provider === "brevo-api") return sendViaBrevoApi({ email, name, verificationUrl });
+  if (provider === "smtp") return sendViaSmtp({ email, name, verificationUrl });
+  return sendViaResend({ email, name, verificationUrl });
 }
 
 module.exports = {
