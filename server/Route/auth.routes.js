@@ -9,6 +9,7 @@ const {
   resendVerification,
   verificationStatus,
   verifyEmail,
+  verifyEmailLink,
   updateProfile,
   googleStart,
   googleCallback,
@@ -32,6 +33,7 @@ Router.post("/signup", authLimiter, signup);
 Router.post("/login", authLimiter, login);
 Router.post("/resend-verification", authLimiter, resendVerification);
 Router.post("/verify-email", authLimiter, verifyEmail);
+Router.get("/verify-email-link", authLimiter, verifyEmailLink);
 const statusLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 300,

@@ -13,6 +13,36 @@ export default function VerifyEmailPage() {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
+
+    // New flow: the email link verifies on the backend first, then lands
+    // here with ?status=success|error. Signal the original tab and close.
+    const status = searchParams.get("status");
+    if (status === "success" || status === "error") {
+      if (status === "success") {
+        try {
+          localStorage.setItem(
+            "codetogether-email-verified",
+            JSON.stringify({ email: searchParams.get("email") || "", at: Date.now() })
+          );
+        } catch {
+          // Polling in the original tab still covers it.
+        }
+        setState({
+          status: "success",
+          message:
+            "Your email is verified. This tab will close now — go back to the tab where you signed up.",
+        });
+        window.setTimeout(() => window.close(), 1400);
+      } else {
+        setState({
+          status: "error",
+          message:
+            "This verification link is invalid or has expired. Request a new one from the sign-in tab, and use the link in the most recent email — older links stop working.",
+        });
+      }
+      return;
+    }
+
     const token = searchParams.get("token") || "";
     apiFetch("/api/auth/verify-email", {
       method: "POST",
